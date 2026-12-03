@@ -101,12 +101,14 @@ a { color: var(--link); }
   height: 36px;
   border: 0;
   border-radius: 50%;
-  background: rgba(255, 255, 255, 0.06);
+  /* oscura y translúcida: se lee igual sobre la foto de portada que sobre el panel */
+  background: rgba(9, 16, 34, 0.55);
+  backdrop-filter: blur(6px);
   color: var(--text);
   font-size: 1.4rem;
   cursor: pointer;
 }
-.close:hover { background: rgba(255, 255, 255, 0.14); }
+.close:hover { background: rgba(9, 16, 34, 0.8); }
 
 @keyframes panel-in { from { opacity: 0; transform: translateX(24px); } }
 
@@ -127,7 +129,8 @@ a { color: var(--link); }
   @keyframes sheet-in { from { transform: translateY(40px); opacity: 0; } }
 }
 
-.country-header { padding-right: 32px; }
+/* solo el título deja hueco a la X; la portada llega hasta el borde del panel */
+.country-header > h2, .country-header .title-row { padding-right: 32px; }
 .title-row { display: flex; align-items: center; gap: 12px; }
 .flag { width: 44px; height: auto; border-radius: 4px; box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.15); }
 .country-header h2, .not-found h2 {
