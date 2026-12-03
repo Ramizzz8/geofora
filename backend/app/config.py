@@ -15,6 +15,8 @@ class Settings(BaseSettings):
     site_url: str = "https://geofora.andresrami.com"
     news_interval_min: int = 15  # GDELT publica una tanda cada 15 min
     enable_scheduler: bool = True
+    # clasificador de temas (scripts/topics_train.py); sin él, los temas salen solo de las reglas
+    topics_model_path: str = str(DATA_DIR / "topics" / "model.json.gz")
     # carpeta con la web compilada (frontend/dist); vacía en desarrollo, donde la sirve Vite
     static_dir: str = ""
 

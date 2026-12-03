@@ -110,3 +110,20 @@ def test_old_database_gets_the_regions_column_and_keeps_its_news(tmp_path):
     init_db(c)
     (a,), _ = recent_articles(c, "AFG", NOW)
     assert a.regions == ()
+
+
+def test_filters_by_topic_and_counts_topics(conn):
+    from app.news.store import save_topic_counts, topic_breakdown
+
+    save_articles(conn, "AFG", [
+        Article("https://x/p", "voto", "es", "x.com", "", NOW - H, topic="politica"),
+        Article("https://x/e", "bolsa", "es", "x.com", "", NOW - H, topic="economia"),
+    ])
+    arts, _ = recent_articles(conn, "AFG", NOW, topic="economia")
+    assert [a.title for a in arts] == ["bolsa"] and arts[0].topic == "economia"
+    save_topic_counts(conn, NOW - H, "en", {("AFG", "politica"): 3, ("ESP", "politica"): 1, ("AFG", "salud"): 2})
+    save_topic_counts(conn, NOW - 30 * H, "en", {("AFG", "politica"): 50})  # fuera de las 24 h
+    assert topic_breakdown(conn, "AFG", NOW) == {"politica": 3, "salud": 2}
+    assert heatmap(conn, NOW, topic="politica") == {"AFG": 3, "ESP": 1}
+    prune(conn, NOW)
+    assert topic_breakdown(conn, "AFG", NOW + 1) == {}

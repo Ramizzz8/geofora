@@ -63,7 +63,7 @@ Los archivos de GDELT ya traen etiquetas de temas en cada noticia. Entrenar un m
 3. **Conjunto de prueba:** unos 300 titulares etiquetados a mano, en varios idiomas.
 4. **Se publica el que gane con las métricas**, y la comparación va a la memoria, salga como salga.
 
-Queda para el diseño de la Fase 5 decidir cómo tratar los titulares en idiomas que el modelo no conozca.
+Resuelto en `2026-12-03-geofora-fase5-clasificador.md`: el modelo lee n-gramas de caracteres, válidos en cualquier idioma, y cuando duda se usan las reglas. Se publica el combinado (F1 macro 0,59 frente a 0,51 de las reglas).
 
 ## 6. Cambios de esta fase (pequeños, sin funciones nuevas)
 

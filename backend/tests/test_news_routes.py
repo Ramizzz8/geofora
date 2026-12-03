@@ -77,3 +77,20 @@ def test_regions_and_news_of_one_region(client):
     body = client.get("/api/country/japon/news?region=JA40,JA01").json()
     assert [a["title"] for a in body["articles"]] == ["Tokio"]
     assert client.get("/api/country/japon/news?region=x' OR 1").status_code == 422
+
+
+def test_topics_filter_news_and_heatmap(client):
+    from app.news.store import save_topic_counts
+
+    db, now = client.app.state.db, time.time()
+    save_topic_counts(db, now - 60, "en", {("JPN", "salud"): 4})
+    save_articles(db, "JPN", [
+        Article("https://x/s", "Hospital", "en", "x.com", "", now - 60, topic="salud"),
+        Article("https://x/c", "Concierto", "en", "x.com", "", now - 60, topic="cultura"),
+    ])
+    assert client.get("/api/country/japon/topics").json() == {"counts": {"salud": 4}}
+    assert client.get("/api/heatmap?topic=salud").json()["counts"] == {"JPN": 4}
+    body = client.get("/api/country/japon/news?topic=salud").json()
+    assert [(a["title"], a["topic"]) for a in body["articles"]] == [("Hospital", "salud")]
+    assert client.get("/api/country/japon/news?topic=deportes").status_code == 422
+    assert client.get("/api/heatmap?topic=x").status_code == 422

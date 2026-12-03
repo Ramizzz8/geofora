@@ -6,7 +6,8 @@ import time
 from datetime import datetime, timedelta, timezone
 
 from app.news.gkg import SLOT, fetch_gkg, file_url, parse_gkg, slot_floor
-from app.news.store import HOUR, prune, save_articles, save_counts, save_region_counts
+from app.news.store import HOUR, prune, save_articles, save_counts, save_region_counts, save_topic_counts
+from app.topics import Model
 
 log = logging.getLogger(__name__)
 
@@ -39,6 +40,7 @@ async def ingest(
     now=_now,
     backfill_slots: int = 8,
     max_files: int = 12,
+    model: Model | None = None,
 ) -> None:
     """Procesa las tandas de 15 min publicadas desde la última vez (y, la primera vez,
     las de las últimas 2 h). Cada archivo se lee en memoria y se descarta."""
@@ -58,11 +60,14 @@ async def ingest(
                     break  # aún no publicado: se reintenta en la próxima vuelta
                 log.warning("gkg %s %s never published, skipping", stream, slot)
             else:
-                articles, counts, region_counts = parse_gkg(text, fips)
+                # clasificar los temas lleva un par de segundos: fuera del event loop
+                articles, counts, region_counts, topic_counts = await asyncio.to_thread(
+                    parse_gkg, text, fips, model=model)
                 for iso3, items in articles.items():
                     save_articles(conn, iso3, items)
                 save_counts(conn, slot.timestamp(), stream, counts)
                 save_region_counts(conn, slot.timestamp(), stream, region_counts)
+                save_topic_counts(conn, slot.timestamp(), stream, topic_counts)
                 log.info("gkg %s %s: %d countries, %d articles", stream, slot, len(counts), sum(counts.values()))
             _set_cursor(conn, stream, slot)
             slot += SLOT

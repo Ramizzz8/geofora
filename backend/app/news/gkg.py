@@ -16,6 +16,7 @@ from typing import NamedTuple
 import httpx
 
 from app.news.gdelt import Article
+from app.topics import Model, classify, parse_themes
 
 BASE_URL = "http://data.gdeltproject.org/gdeltv2"
 SLOT = timedelta(minutes=15)
@@ -102,12 +103,14 @@ class Batch(NamedTuple):
     articles: dict[str, list[Article]]  # por país, solo las que se guardan
     counts: dict[str, int]  # noticias por país (todas)
     region_counts: dict[tuple[str, str], int]  # noticias por (país, región)
+    topic_counts: dict[tuple[str, str], int]  # noticias por (país, tema)
 
 
-def parse_gkg(text: str, fips: dict[str, str], per_country_cap: int = 5) -> Batch:
+def parse_gkg(text: str, fips: dict[str, str], per_country_cap: int = 5, model: Model | None = None) -> Batch:
     articles: dict[str, list[Article]] = defaultdict(list)
     counts: Counter = Counter()
     region_counts: Counter = Counter()
+    topic_counts: Counter = Counter()
     for line in text.splitlines():
         f = line.split("\t")
         if len(f) < 27:
@@ -121,22 +124,26 @@ def parse_gkg(text: str, fips: dict[str, str], per_country_cap: int = 5) -> Batc
             seen_at = datetime.strptime(f[1], "%Y%m%d%H%M%S").replace(tzinfo=timezone.utc).timestamp()
         except ValueError:
             continue
+        text_title = html.unescape(title.group(1)).strip()
         article = Article(
             url=f[4],
-            title=html.unescape(title.group(1)).strip(),
+            title=text_title,
             language=LANG3.get(lang.group(1), "und") if lang else "en",
             domain=f[3],
             source_country="",
             seen_at=seen_at,
             # las fotos por http las bloquearía el navegador en una web https
             image=f[18] if f[18].startswith("https://") else None,
+            topic=classify(model, text_title, parse_themes(f[8])) or "",
         )
         regions = _regions(f[9])
         for iso3, score in countries:
             mentioned = sorted(set().union(*(codes for code, codes in regions.items() if fips.get(code) == iso3)))
             counts[iso3] += 1
             region_counts.update((iso3, r) for r in mentioned)
+            if article.topic:
+                topic_counts[(iso3, article.topic)] += 1
             articles[iso3].append(replace(article, score=score, regions=tuple(mentioned)))
     # de cada tanda se guardan solo las más relevantes de cada país
     top = {iso3: _keep_best(items, per_country_cap) for iso3, items in articles.items()}
-    return Batch(top, dict(counts), dict(region_counts))
+    return Batch(top, dict(counts), dict(region_counts), dict(topic_counts))

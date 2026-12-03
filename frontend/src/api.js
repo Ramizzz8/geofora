@@ -24,15 +24,17 @@ async function get(path) {
 
 export const getCountries = () => get('/countries')
 export const getCountry = (slug) => get(`/country/${encodeURIComponent(slug)}`)
-export const getHeatmap = () => get('/heatmap')
+export const getHeatmap = (topic) => get(`/heatmap${topic ? `?topic=${topic}` : ''}`)
 const langQuery = (lang) => (lang === 'en' ? '?lang=en' : '')
-export function getNews(slug, lang, regionCodes) {
+export function getNews(slug, lang, regionCodes, topic) {
   const params = new URLSearchParams()
   if (lang === 'en') params.set('lang', 'en')
   if (regionCodes?.length) params.set('region', regionCodes.join(','))
+  if (topic) params.set('topic', topic)
   const query = params.size ? `?${params}` : ''
   return get(`/country/${encodeURIComponent(slug)}/news${query}`)
 }
+export const getTopics = (slug) => get(`/country/${encodeURIComponent(slug)}/topics`)
 export const getRegions = (slug) => get(`/country/${encodeURIComponent(slug)}/regions`)
 export const getMusic = (slug) => get(`/country/${encodeURIComponent(slug)}/music`)
 export const getCulture = (slug, lang) => get(`/country/${encodeURIComponent(slug)}/culture${langQuery(lang)}`)

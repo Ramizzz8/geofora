@@ -516,3 +516,61 @@ a { color: var(--link); }
 }
 .lang-switch button:hover { color: var(--text); }
 .lang-switch button[aria-pressed='true'] { background: rgba(124, 196, 255, 0.22); color: var(--text); }
+
+/* Temas: barra sobre el globo y filtro en el panel */
+.topic-bar {
+  position: fixed;
+  z-index: 3;
+  left: 50%;
+  bottom: 14px;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 6px;
+  max-width: calc(100vw - 420px);
+  padding: 4px;
+  border: 1px solid var(--panel-border);
+  border-radius: 999px;
+  background: rgba(9, 16, 34, 0.78);
+  backdrop-filter: blur(8px);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.topic-bar::-webkit-scrollbar { display: none; }
+/* con el panel abierto, centrada en lo que queda de globo */
+.topic-bar--panel { left: calc((100vw - 570px) / 2); max-width: calc(100vw - 600px); }
+.topic-bar button, .topic-filter button {
+  flex: none;
+  padding: 6px 12px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--muted);
+  font: 500 0.8rem Inter, sans-serif;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.topic-bar button:hover, .topic-filter button:hover { color: var(--text); background: rgba(255, 255, 255, 0.06); }
+.topic-bar button[aria-pressed='true'], .topic-filter button[aria-pressed='true'] {
+  color: #1a1204;
+  background: var(--accent);
+}
+.topic-bar button:focus-visible, .topic-filter button:focus-visible { outline: 2px solid var(--link); outline-offset: 2px; }
+.topic-filter { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 12px; }
+.topic-filter button { border-color: var(--panel-border); }
+.topic-filter .count { margin-left: 6px; opacity: 0.7; font-variant-numeric: tabular-nums; }
+.news-topic {
+  display: inline-block;
+  margin-right: 6px;
+  padding: 0 6px;
+  border-radius: 4px;
+  background: rgba(255, 170, 51, 0.16);
+  color: var(--accent);
+  font-weight: 600;
+}
+@media (max-width: 1100px) { .topic-bar:not(.topic-bar--panel) { max-width: calc(100vw - 32px); bottom: 48px; } }
+/* con poco globo a la vista, el filtro de temas queda solo en el panel */
+@media (max-width: 999px) { .topic-bar--panel { display: none; } }
+@media (max-width: 767px) {
+  .topic-bar { left: 16px; right: 16px; transform: none; max-width: none; bottom: 44px; border-radius: 14px; }
+  .topic-bar--panel { display: none; }
+}

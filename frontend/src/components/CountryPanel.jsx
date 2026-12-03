@@ -12,6 +12,7 @@ import NewsSection from './sections/NewsSection'
 // fallbackName: nombre del mapa para territorios sin ficha (Somalilandia, Chipre del Norte)
 export default function CountryPanel({
   slug, fallbackName, onClose, children, organizations, activeOrg, onToggleOrg, region, hasRegions, onClearRegion,
+  topic = null, onTopicChange,
 }) {
   const { t } = useLang()
   const { data: country, error, loading } = useFetch(getCountry, slug)
@@ -28,7 +29,8 @@ export default function CountryPanel({
           <>
             <CountryHeader country={country} cover={photos[0]} />
             <OrganizationsSection data={organizations} iso3={country.iso3} active={activeOrg} onToggle={onToggleOrg} />
-            <NewsSection slug={slug} region={region} hasRegions={hasRegions} onClearRegion={onClearRegion} />
+            <NewsSection slug={slug} region={region} hasRegions={hasRegions} onClearRegion={onClearRegion}
+              topic={topic} onTopicChange={onTopicChange} />
             <EconomySection slug={slug} />
             <MusicSection slug={slug} />
             <CultureSection slug={slug} />

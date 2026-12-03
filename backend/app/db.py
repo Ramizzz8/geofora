@@ -17,6 +17,7 @@ CREATE TABLE IF NOT EXISTS articles (
     score INTEGER NOT NULL DEFAULT 0,
     image TEXT,
     regions TEXT NOT NULL DEFAULT '',  -- códigos FIPS separados por espacios: "SP29 SP56"
+    topic TEXT NOT NULL DEFAULT '',  -- tema de app.topics, o '' si no se pudo asignar
     -- una misma noticia puede hablar de varios países y cuenta para cada uno
     PRIMARY KEY (url, iso3)
 );
@@ -37,6 +38,15 @@ CREATE TABLE IF NOT EXISTS region_counts (
     stream TEXT NOT NULL,
     n INTEGER NOT NULL,
     PRIMARY KEY (iso3, code, slot, stream)
+);
+-- y por tema: (ESP, economia) = noticias de España clasificadas como economía
+CREATE TABLE IF NOT EXISTS topic_counts (
+    iso3 TEXT NOT NULL,
+    topic TEXT NOT NULL,
+    slot REAL NOT NULL,
+    stream TEXT NOT NULL,
+    n INTEGER NOT NULL,
+    PRIMARY KEY (iso3, topic, slot, stream)
 );
 CREATE TABLE IF NOT EXISTS translations (
     hash TEXT PRIMARY KEY,
@@ -61,5 +71,8 @@ def init_db(conn: sqlite3.Connection) -> None:
     elif cols and "regions" not in {c["name"] for c in cols}:
         # las noticias ya guardadas se conservan, sin regiones
         conn.execute("ALTER TABLE articles ADD COLUMN regions TEXT NOT NULL DEFAULT ''")
+    cols = {c["name"] for c in conn.execute("PRAGMA table_info(articles)")}
+    if cols and "topic" not in cols:
+        conn.execute("ALTER TABLE articles ADD COLUMN topic TEXT NOT NULL DEFAULT ''")
     conn.executescript(SCHEMA)
     conn.commit()

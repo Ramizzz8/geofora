@@ -16,6 +16,7 @@ from app.news.job import ingest, run_forever
 from app import seo
 from app.routes import router
 from app.slug import slugify
+from app.topics import Model
 from app.translate import DeepLTranslator
 
 setup_logging()
@@ -38,8 +39,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         news_task = None
         if settings.enable_scheduler:
             fips = json.loads(Path(settings.countries_path).with_name("fips.json").read_text(encoding="utf-8"))
+            model_path = Path(settings.topics_model_path)
+            model = Model.load(model_path) if model_path.is_file() else None
             news_task = asyncio.create_task(run_forever(
-                lambda: ingest(app.state.db, app.state.http, fips),
+                lambda: ingest(app.state.db, app.state.http, fips, model=model),
                 settings.news_interval_min * 60,
             ))
         yield

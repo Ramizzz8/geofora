@@ -112,3 +112,29 @@ test('región sin noticias y pista para elegir una', async () => {
   rerender(<NewsSection slug="colombia" hasRegions />)
   expect(await screen.findByText('Pulsa una región en el globo para ver solo sus noticias.')).toBeInTheDocument()
 })
+
+test('filtra por tema, muestra cuántas hay de cada uno y etiqueta cada noticia', async () => {
+  const fetch = mockApi({
+    '/api/country/japon/news': { range: '48h', updated_at: NOW_S, articles: [{ ...withImage(1, null), topic: 'salud' }] },
+    '/api/country/japon/news?topic=salud': { range: '48h', updated_at: NOW_S, articles: [{ ...withImage(2, null), topic: 'salud' }] },
+    '/api/country/japon/topics': { counts: { salud: 4, politica: 2 } },
+  })
+  const onTopicChange = vi.fn()
+  const { rerender } = render(<NewsSection slug="japon" onTopicChange={onTopicChange} />)
+  expect(await screen.findByText('Titular 1')).toBeInTheDocument()
+  expect(screen.getByText('Salud', { selector: '.news-topic' })).toBeInTheDocument()
+  const chip = await screen.findByRole('button', { name: 'Salud 4' })
+  expect(screen.queryByRole('button', { name: /Clima/ })).not.toBeInTheDocument() // sin noticias, no sale
+  await userEvent.click(chip)
+  expect(onTopicChange).toHaveBeenCalledWith('salud')
+  rerender(<NewsSection slug="japon" topic="salud" onTopicChange={onTopicChange} />)
+  expect(await screen.findByText('Titular 2')).toBeInTheDocument()
+  expect(fetch).toHaveBeenCalledWith('/api/country/japon/news?topic=salud')
+  expect(screen.getByRole('button', { name: 'Salud 4' })).toHaveAttribute('aria-pressed', 'true')
+})
+
+test('sin noticias de un tema lo dice', async () => {
+  mockApi({ '/api/country/japon/news?topic=clima': NEWS_EMPTY, '/api/country/japon/topics': { counts: {} } })
+  render(<NewsSection slug="japon" topic="clima" onTopicChange={() => {}} />)
+  expect(await screen.findByText('No hay noticias recientes de este tema')).toBeInTheDocument()
+})

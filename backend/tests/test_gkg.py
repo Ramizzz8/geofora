@@ -25,7 +25,7 @@ US = "1#United States#US#US#39#-98#US"
 
 def test_assigns_article_to_main_countries():
     text = row("https://a/1", "Kabul talks", f"{AF};{KABUL};{PK}")
-    arts, counts, _ = parse_gkg(text, FIPS)
+    arts, counts, *_ = parse_gkg(text, FIPS)
     # Afganistán aparece en 2 lugares y Pakistán en 1: ambos pasan el umbral de la mitad
     assert set(arts) == {"AFG", "PAK"}
     assert counts == {"AFG": 1, "PAK": 1}
@@ -37,13 +37,13 @@ def test_assigns_article_to_main_countries():
 
 def test_minor_mention_is_ignored():
     locs = ";".join([AF, KABUL, "4#Herat, Afghanistan#AF#AF11#34#62#x", "4#Mazar#AF#AF30#36#67#y", US])
-    arts, _, _ = parse_gkg(row("https://a/1", "t", locs), FIPS)
+    arts, *_ = parse_gkg(row("https://a/1", "t", locs), FIPS)
     assert set(arts) == {"AFG"}
 
 
 def test_at_most_three_countries():
     locs = ";".join(f"1#C{i}#{c}#{c}#0#0#{c}" for i, c in enumerate(["AF", "PK", "US", "JA", "SP"]))
-    arts, _, _ = parse_gkg(row("https://a/1", "t", locs), FIPS)
+    arts, *_ = parse_gkg(row("https://a/1", "t", locs), FIPS)
     assert len(arts) == 3
 
 
@@ -54,18 +54,18 @@ def test_skips_rows_without_title_or_location_and_unknown_codes():
         row("https://a/3", "t", "1#Oceans#OS#OS#0#0#OS"),
         "broken line",
     ])
-    assert parse_gkg(text, FIPS) == ({}, {}, {})
+    assert parse_gkg(text, FIPS) == ({}, {}, {}, {})
 
 
 def test_translation_language_and_html_entities():
-    arts, _, _ = parse_gkg(row("https://a/1", "V&#xEB;llai &amp; co", AF, lang="srclc:sqi;eng:GT-SQI 1.0"), FIPS)
+    arts, *_ = parse_gkg(row("https://a/1", "V&#xEB;llai &amp; co", AF, lang="srclc:sqi;eng:GT-SQI 1.0"), FIPS)
     a = arts["AFG"][0]
     assert a.language == "sq"
     assert a.title == "Vëllai & co"
 
 
 def test_score_is_number_of_places_in_that_country():
-    arts, _, _ = parse_gkg(row("https://a/1", "t", f"{AF};{KABUL};{PK}"), FIPS)
+    arts, *_ = parse_gkg(row("https://a/1", "t", f"{AF};{KABUL};{PK}"), FIPS)
     assert arts["AFG"][0].score == 2
     assert arts["PAK"][0].score == 1
 
@@ -73,13 +73,13 @@ def test_score_is_number_of_places_in_that_country():
 def test_cap_keeps_most_relevant():
     many = ";".join(f"4#P{i}#US#US0{i}#0#0#{i}" for i in range(4))
     text = "\n".join([row(f"https://a/{i}", f"t{i}", US) for i in range(6)] + [row("https://a/best", "best", many)])
-    arts, _, _ = parse_gkg(text, FIPS, per_country_cap=5)
+    arts, *_ = parse_gkg(text, FIPS, per_country_cap=5)
     assert arts["USA"][0].url == "https://a/best"
 
 
 def test_caps_articles_per_country_but_counts_all():
     text = "\n".join(row(f"https://a/{i}", f"t{i}", US) for i in range(8))
-    arts, counts, _ = parse_gkg(text, FIPS, per_country_cap=5)
+    arts, counts, *_ = parse_gkg(text, FIPS, per_country_cap=5)
     assert len(arts["USA"]) == 5
     assert counts == {"USA": 8}
 
@@ -111,7 +111,7 @@ def test_share_image_only_https():
         row("https://a/2", "foto http", AF, image="http://img.x/2.jpg"),
         row("https://a/3", "sin foto", AF),
     ])
-    arts, _, _ = parse_gkg(text, FIPS)
+    arts, *_ = parse_gkg(text, FIPS)
     assert {a.url: a.image for a in arts["AFG"]} == {
         "https://a/1": "https://img.x/1.jpg", "https://a/2": None, "https://a/3": None}
 
@@ -127,7 +127,7 @@ def test_records_the_regions_each_article_mentions():
         row("https://a/2", "Madrid", f"{MADRID};{MADRID}"),
         row("https://a/3", "España", SPAIN),
     ])
-    arts, counts, regions = parse_gkg(text, FIPS)
+    arts, counts, regions, _ = parse_gkg(text, FIPS)
     assert counts == {"ESP": 3}
     assert regions == {("ESP", "SP29"): 2, ("ESP", "SP56"): 1}
     by_url = {a.url: a.regions for a in arts["ESP"]}
@@ -136,7 +136,7 @@ def test_records_the_regions_each_article_mentions():
 
 def test_regions_of_other_countries_and_unknown_regions_are_ignored():
     text = row("https://a/1", "t", f"{AF};{KABUL};{KABUL};4#Somewhere#AF#AF00#0#0#z;4#Peshawar#PK#PK03#34#71#p")
-    arts, _, regions = parse_gkg(text, FIPS)
+    arts, _, regions, _ = parse_gkg(text, FIPS)
     assert arts["AFG"][0].regions == ("AF13",)
     assert regions == {("AFG", "AF13"): 1}
 
@@ -146,5 +146,15 @@ def test_keeps_the_best_article_of_each_region_beyond_the_country_cap():
         [row(f"https://a/{i}", f"Madrid {i}", ";".join([MADRID] * 3)) for i in range(3)]
         + [row("https://a/bcn", "Barcelona", BARNA), row("https://a/m2", "Madrid otra", MADRID)]
     )
-    arts, _, _ = parse_gkg(text, FIPS, per_country_cap=2)
+    arts, *_ = parse_gkg(text, FIPS, per_country_cap=2)
     assert [a.url for a in arts["ESP"]] == ["https://a/0", "https://a/1", "https://a/bcn"]
+
+
+def test_each_article_gets_a_topic_and_topics_are_counted():
+    election = row("https://a/1", "t", AF)
+    fields = election.split("\t")
+    fields[8] = "ELECTION,10;ELECTION,90;ELECTION,200"
+    text = "\n".join(["\t".join(fields), row("https://a/2", "t2", AF)])
+    arts, counts, _, topics = parse_gkg(text, FIPS)
+    assert {a.url: a.topic for a in arts["AFG"]} == {"https://a/1": "politica", "https://a/2": ""}
+    assert topics == {("AFG", "politica"): 1}

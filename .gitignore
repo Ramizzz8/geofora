@@ -13,3 +13,5 @@ dist/
 *.db-shm
 .vite/
 docs/memoria/
+backend/topics_data/
+backend/topics_data.log

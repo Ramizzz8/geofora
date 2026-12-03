@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { getNews } from '../../api'
+import { getNews, getTopics } from '../../api'
 import { languageName, timeAgo } from '../../format'
 import { countryName, useLang } from '../../i18n'
+import { TOPICS } from '../../topics'
 import { useFetch } from '../../useFetch'
 import Section from './Section'
 
@@ -30,7 +31,7 @@ function Translated({ a, original, onToggle }) {
 }
 
 function NewsCard({ a, hero = false }) {
-  const { lang } = useLang()
+  const { lang, t } = useLang()
   const [original, setOriginal] = useState(false)
   const [broken, setBroken] = useState(false)
   const image = a.image && !broken ? a.image : null
@@ -45,7 +46,10 @@ function NewsCard({ a, hero = false }) {
           <img src={image} alt="" loading="lazy" referrerPolicy="no-referrer" onError={() => setBroken(true)} />
         )}
         <div className="news-body">
-          <span className="news-source">{a.domain} · {timeAgo(a.seen_at, lang)}</span>
+          <span className="news-source">
+            {a.topic && <span className="news-topic">{t(`topic.${a.topic}`)}</span>}
+            {a.domain} · {timeAgo(a.seen_at, lang)}
+          </span>
           <h4>{original ? a.title_original : a.title}</h4>
         </div>
       </a>
@@ -82,11 +86,38 @@ function RegionFilter({ region, hasRegions, onClear }) {
   )
 }
 
+// Temas con noticias en las últimas 24 h, con cuántas hay de cada uno
+function TopicFilter({ slug, topic, onChange }) {
+  const { t } = useLang()
+  const [counts, setCounts] = useState(null)
+  useEffect(() => {
+    let alive = true
+    getTopics(slug).then((d) => alive && setCounts(d.counts)).catch(() => alive && setCounts(null))
+    return () => { alive = false }
+  }, [slug])
+  const shown = TOPICS.filter((k) => counts?.[k] || k === topic)
+  if (!onChange || (!shown.length && !topic)) return null
+  return (
+    <div className="topic-filter" role="group" aria-label={t('topicsLabel')}>
+      <button type="button" aria-pressed={topic === null} onClick={() => onChange(null)}>{t('allTopics')}</button>
+      {shown.map((k) => (
+        <button key={k} type="button" aria-pressed={topic === k} onClick={() => onChange(topic === k ? null : k)}>
+          {t(`topic.${k}`)}{counts?.[k] ? <span className="count">{counts[k]}</span> : null}
+        </button>
+      ))}
+    </div>
+  )
+}
+
 // region: región del globo pulsada (feature de data/regions) o null para todo el país
-export default function NewsSection({ slug, region = null, hasRegions = false, onClearRegion }) {
+// topic: tema elegido (en el globo o aquí) o null para todos
+export default function NewsSection({
+  slug, region = null, hasRegions = false, onClearRegion, topic = null, onTopicChange,
+}) {
   const { lang, t } = useLang()
   const codes = region?.properties.codes.join(',')
-  const state = useFetch(useCallback((s) => getNews(s, lang, codes?.split(',')), [lang, codes]), slug)
+  const state = useFetch(
+    useCallback((s) => getNews(s, lang, codes?.split(','), topic), [lang, codes, topic]), slug)
   const ref = useRef(null)
 
   // al elegir una región en el globo se lleva la vista a sus noticias
@@ -98,8 +129,14 @@ export default function NewsSection({ slug, region = null, hasRegions = false, o
     <div ref={ref}>
     <Section title={t('news')} state={state}>
       {(data) => {
-        const filter = <RegionFilter region={region} hasRegions={hasRegions} onClear={onClearRegion} />
-        if (data.articles.length === 0) return <>{filter}<p className="muted">{t(region ? 'noRegionNews' : 'noNews')}</p></>
+        const filter = (
+          <>
+            <TopicFilter slug={slug} topic={topic} onChange={onTopicChange} />
+            <RegionFilter region={region} hasRegions={hasRegions} onClear={onClearRegion} />
+          </>
+        )
+        const empty = topic ? 'noTopicNews' : region ? 'noRegionNews' : 'noNews'
+        if (data.articles.length === 0) return <>{filter}<p className="muted">{t(empty)}</p></>
         const hero = data.articles.find((a) => a.image)
         const rest = data.articles.filter((a) => a !== hero)
         return (
@@ -109,7 +146,7 @@ export default function NewsSection({ slug, region = null, hasRegions = false, o
             {data.range === '7d' && <p className="muted small">{t('last7Days')}</p>}
             {hero && <NewsCard a={hero} hero />}
             <NewsGrid articles={rest} />
-            <p className="source">{t('newsSource')}</p>
+            <p className="source">{t('newsSource')} · {t('topicsNote')}</p>
           </>
         )
       }}
