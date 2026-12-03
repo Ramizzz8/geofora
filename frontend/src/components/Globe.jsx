@@ -3,7 +3,7 @@ import GlobeGL from 'react-globe.gl'
 import { getHeatmap } from '../api'
 import { center, isZoomedIn, viewAltitude } from '../geo'
 import { escapeHtml } from '../format'
-import { heatColor } from '../heatColor'
+import { focusColor, heatColor } from '../heatColor'
 import { countryName, useLang } from '../i18n'
 import { isRegion, regionCount } from '../regions'
 
@@ -20,6 +20,27 @@ function useWindowSize() {
 }
 
 const PANEL_SPACE = 570 // ancho del panel lateral + margen
+
+// Con un país abierto el resto del mundo queda en penumbra y el país, en relieve
+const DIMMED = 0.2 // brillo de la textura de la Tierra (1 = normal)
+const DIM_MS = 700
+const RELIEF = 0.035 // altura del país abierto sobre la superficie
+const RELIEF_UP = 0.05 // región bajo el ratón o elegida
+
+// Material de la esfera (MeshPhongMaterial con la foto de la Tierra): react-globe.gl no
+// da acceso directo, se busca en la escena. globe.gl le deja el color en null, así que se
+// le pone uno blanco (que no cambia la foto) creado con la clase Color de otro material
+// de la escena, para no depender de three.js directamente.
+function globeMaterial(globe) {
+  let found = null
+  let ColorClass = null
+  globe.scene().traverse((o) => {
+    if (!found && o.geometry?.type === 'SphereGeometry' && o.material?.isMeshPhongMaterial) found = o.material
+    if (!ColorClass && o.material?.color) ColorClass = o.material.color.constructor
+  })
+  if (found && !found.color && ColorClass) found.color = new ColorClass(1, 1, 1)
+  return found?.color ? found : null
+}
 const MOBILE_LAT_SHIFT = 22
 
 export default function Globe({
@@ -66,6 +87,24 @@ export default function Globe({
     globeRef.current.pointOfView({ lat: lat - shift * Math.min(1, altitude / 1.9), lng, altitude }, 900)
   }, [selectedIso3, features])
 
+  // penumbra: el color del material multiplica la textura; se anima de un brillo a otro
+  const focus = Boolean(selectedIso3)
+  useEffect(() => {
+    const material = globeRef.current && globeMaterial(globeRef.current)
+    if (!material) return
+    const from = material.color.r
+    const to = focus ? DIMMED : 1
+    const start = performance.now()
+    let frame
+    const step = (now) => {
+      const k = Math.min(1, (now - start) / DIM_MS)
+      material.color.setScalar(from + (to - from) * (1 - (1 - k) ** 3))
+      if (k < 1) frame = requestAnimationFrame(step)
+    }
+    frame = requestAnimationFrame(step)
+    return () => cancelAnimationFrame(frame)
+  }, [focus, features.length])
+
   const max = useMemo(() => Math.max(0, ...Object.values(counts)), [counts])
   const members = useMemo(() => new Set(highlight ?? []), [highlight])
 
@@ -81,12 +120,11 @@ export default function Globe({
   )
 
   const regionColor = (f) => {
-    if (f.properties.id === activeRegionId) return 'rgba(124, 196, 255, 0.6)'
-    if (f === hovered) return 'rgba(169, 214, 255, 0.4)'
-    const n = regionCount(f, regionCounts)
-    // sin noticias se tiñe un poco para que se vea qué país está abierto
-    return n ? heatColor(n, regionMax) : 'rgba(124, 196, 255, 0.12)'
+    if (f.properties.id === activeRegionId) return 'rgba(190, 228, 255, 0.92)'
+    if (f === hovered) return 'rgba(169, 214, 255, 0.75)'
+    return focusColor(regionCount(f, regionCounts), regionMax)
   }
+  const lifted = (f) => isRegion(f) || f.properties.iso3 === selectedIso3
 
   return (
     <div className="globe-wrap">
@@ -103,19 +141,22 @@ export default function Globe({
       polygonsData={polygons}
       polygonCapColor={(f) =>
         isRegion(f) ? regionColor(f)
-          : f.properties.iso3 === selectedIso3 ? 'rgba(124, 196, 255, 0.45)'
-          : f === hovered ? 'rgba(169, 214, 255, 0.3)'
+          : f.properties.iso3 === selectedIso3 ? 'rgba(124, 196, 255, 0.6)'
+          : f === hovered ? (focus ? 'rgba(169, 214, 255, 0.15)' : 'rgba(169, 214, 255, 0.3)')
             // miembros de la organización seleccionada: tienen prioridad sobre el mapa de calor
             : members.size ? (members.has(f.properties.iso3) ? 'rgba(186, 150, 255, 0.62)' : 'rgba(0, 0, 0, 0)')
-            // con las regiones a la vista, los demás países se apagan para que destaquen
-            : showRegions ? 'rgba(0, 0, 0, 0)'
+            // con un país abierto, los demás quedan en la penumbra del globo
+            : focus ? 'rgba(0, 0, 0, 0)'
             : heatColor(counts[f.properties.iso3] ?? 0, max)}
-      polygonSideColor={() => 'rgba(124, 196, 255, 0.15)'}
-      polygonStrokeColor={(f) => (isRegion(f) ? 'rgba(255, 255, 255, 0.55)' : 'rgba(255, 255, 255, 0.28)')}
+      // los laterales del relieve, más opacos para que el país parezca una pieza maciza
+      polygonSideColor={(f) =>
+        lifted(f) ? 'rgba(90, 150, 230, 0.55)' : focus ? 'rgba(0, 0, 0, 0)' : 'rgba(124, 196, 255, 0.15)'}
+      polygonStrokeColor={(f) =>
+        lifted(f) ? 'rgba(225, 242, 255, 0.9)' : focus ? 'rgba(255, 255, 255, 0.1)' : 'rgba(255, 255, 255, 0.28)'}
       polygonAltitude={(f) =>
-        isRegion(f) ? (f === hovered || f.properties.id === activeRegionId ? 0.022 : 0.012)
-          : f === hovered || f.properties.iso3 === selectedIso3 ? 0.03 : 0.008}
-      polygonsTransitionDuration={250}
+        lifted(f) ? (f === hovered || f.properties.id === activeRegionId ? RELIEF_UP : RELIEF)
+          : f === hovered ? 0.03 : 0.008}
+      polygonsTransitionDuration={400}
       polygonLabel={(f) => {
         const n = isRegion(f) ? regionCount(f, regionCounts) : counts[f.properties.iso3] ?? 0
         return `<div class="globe-label"><b>${escapeHtml(countryName(f.properties, lang))}</b><br>${t('globeNews', { n })}</div>`

@@ -19,3 +19,10 @@ test('el país con más noticias tiene un tinte visible pero deja ver la textura
   expect(alpha).toBeGreaterThan(0.4)
   expect(alpha).toBeLessThan(0.8)
 })
+
+test('en el país abierto las regiones pasan de azul a naranja y nunca son transparentes', async () => {
+  const { focusColor } = await import('../heatColor')
+  expect(focusColor(0, 10)).toBe('rgba(124, 196, 255, 0.5)')
+  expect(focusColor(10, 10)).toBe('rgba(255, 170, 51, 0.85)')
+  expect(focusColor(3, 0)).toBe(focusColor(0, 0))
+})
