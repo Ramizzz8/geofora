@@ -87,28 +87,33 @@ export default function Globe({
     globeRef.current.pointOfView({ lat: lat - shift * Math.min(1, altitude / 1.9), lng, altitude }, 900)
   }, [selectedIso3, features])
 
-  // penumbra: el color del material multiplica la textura; se anima de un brillo a otro
+  // penumbra: el color del material multiplica la textura; se anima de un brillo a otro.
+  // globe.gl crea la esfera tarde y puede cambiar su material al cargar la foto de la
+  // Tierra, así que se comprueba cada poco y, si no tiene el brillo que toca, se anima
   const focus = Boolean(selectedIso3)
   useEffect(() => {
     const to = focus ? DIMMED : 1
-    let material = null
-    let from = 1
-    let start = 0
     let frame
-    const step = (now) => {
-      // al entrar directamente en un país la esfera aún no existe: se espera a que aparezca
-      if (!material) {
-        material = globeRef.current && globeMaterial(globeRef.current)
-        if (!material) { frame = requestAnimationFrame(step); return }
-        from = material.color.r
-        start = now
+    let animating = false
+    const animate = (material) => {
+      const from = material.color.r
+      const begin = performance.now()
+      animating = true
+      const step = (now) => {
+        const k = Math.min(1, (now - begin) / DIM_MS)
+        material.color.setScalar(from + (to - from) * (1 - (1 - k) ** 3))
+        if (k < 1) frame = requestAnimationFrame(step)
+        else animating = false
       }
-      const k = Math.min(1, (now - start) / DIM_MS)
-      material.color.setScalar(from + (to - from) * (1 - (1 - k) ** 3))
-      if (k < 1) frame = requestAnimationFrame(step)
+      frame = requestAnimationFrame(step)
     }
-    frame = requestAnimationFrame(step)
-    return () => cancelAnimationFrame(frame)
+    const check = () => {
+      const material = globeRef.current && globeMaterial(globeRef.current)
+      if (material && !animating && Math.abs(material.color.r - to) > 0.01) animate(material)
+    }
+    check()
+    const id = setInterval(check, 500)
+    return () => { clearInterval(id); cancelAnimationFrame(frame) }
   }, [focus])
 
   const max = useMemo(() => Math.max(0, ...Object.values(counts)), [counts])
