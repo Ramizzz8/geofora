@@ -90,20 +90,26 @@ export default function Globe({
   // penumbra: el color del material multiplica la textura; se anima de un brillo a otro
   const focus = Boolean(selectedIso3)
   useEffect(() => {
-    const material = globeRef.current && globeMaterial(globeRef.current)
-    if (!material) return
-    const from = material.color.r
     const to = focus ? DIMMED : 1
-    const start = performance.now()
+    let material = null
+    let from = 1
+    let start = 0
     let frame
     const step = (now) => {
+      // al entrar directamente en un país la esfera aún no existe: se espera a que aparezca
+      if (!material) {
+        material = globeRef.current && globeMaterial(globeRef.current)
+        if (!material) { frame = requestAnimationFrame(step); return }
+        from = material.color.r
+        start = now
+      }
       const k = Math.min(1, (now - start) / DIM_MS)
       material.color.setScalar(from + (to - from) * (1 - (1 - k) ** 3))
       if (k < 1) frame = requestAnimationFrame(step)
     }
     frame = requestAnimationFrame(step)
     return () => cancelAnimationFrame(frame)
-  }, [focus, features.length])
+  }, [focus])
 
   const max = useMemo(() => Math.max(0, ...Object.values(counts)), [counts])
   const members = useMemo(() => new Set(highlight ?? []), [highlight])
