@@ -48,6 +48,29 @@ CREATE TABLE IF NOT EXISTS topic_counts (
     n INTEGER NOT NULL,
     PRIMARY KEY (iso3, topic, slot, stream)
 );
+-- cuentas (Fase 4): solo los datos imprescindibles
+CREATE TABLE IF NOT EXISTS users (
+    id INTEGER PRIMARY KEY,
+    email TEXT NOT NULL UNIQUE,
+    password_hash TEXT NOT NULL,  -- scrypt con sal, nunca la contraseña
+    role TEXT NOT NULL DEFAULT 'user' CHECK (role IN ('user', 'admin')),
+    created_at REAL NOT NULL,
+    last_login_at REAL,
+    last_feed_at REAL,  -- última vez que abrió «Mis países»
+    feed_baseline_at REAL  -- desde cuándo se cuentan las noticias «nuevas»
+);
+CREATE TABLE IF NOT EXISTS sessions (
+    token_hash TEXT PRIMARY KEY,  -- SHA-256 del token de la cookie
+    user_id INTEGER NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+    created_at REAL NOT NULL,
+    expires_at REAL NOT NULL
+);
+CREATE TABLE IF NOT EXISTS follows (
+    user_id INTEGER NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+    iso3 TEXT NOT NULL,
+    created_at REAL NOT NULL,
+    PRIMARY KEY (user_id, iso3)
+);
 CREATE TABLE IF NOT EXISTS translations (
     hash TEXT PRIMARY KEY,
     text TEXT NOT NULL
@@ -60,6 +83,7 @@ def connect(path: str) -> sqlite3.Connection:
     conn = sqlite3.connect(path, check_same_thread=False)
     conn.row_factory = sqlite3.Row
     conn.execute("PRAGMA journal_mode=WAL")
+    conn.execute("PRAGMA foreign_keys=ON")  # borrar un usuario borra sus sesiones y seguidos
     return conn
 
 

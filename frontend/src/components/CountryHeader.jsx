@@ -1,5 +1,6 @@
 import { currencyNames, languageNames, localTime } from '../format'
 import { countryName, useLang } from '../i18n'
+import FollowButton from './account/FollowButton'
 
 export default function CountryHeader({ country, cover }) {
   const { lang, t } = useLang()
@@ -20,6 +21,7 @@ export default function CountryHeader({ country, cover }) {
       <div className="title-row">
         {country.flag_svg && <img className="flag" src={country.flag_svg} alt={t('flagOf', { name })} />}
         <h2>{name}</h2>
+        <FollowButton iso3={country.iso3} />
       </div>
       <dl className="facts">
         {facts.map(([k, v]) => (

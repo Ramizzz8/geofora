@@ -15,6 +15,8 @@ from app.logs import setup_logging
 from app.news.job import ingest, run_forever
 from app import seo
 from app.routes import router
+from app.account import router as account_router
+from app.auth import LoginLimiter
 from app.slug import slugify
 from app.topics import Model
 from app.translate import DeepLTranslator
@@ -35,6 +37,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         app.state.db = connect(settings.db_path)
         init_db(app.state.db)
         app.state.http = get_client()
+        app.state.login_limiter = LoginLimiter()
         app.state.translator = DeepLTranslator(settings.deepl_api_key, app.state.http) if settings.deepl_api_key else None
         news_task = None
         if settings.enable_scheduler:
@@ -74,6 +77,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         return PlainTextResponse(seo.robots_txt(settings.site_url))
 
     app.include_router(router)
+    app.include_router(account_router)
     if settings.static_dir:
         mount_frontend(app, Path(settings.static_dir), settings.site_url)
     return app
@@ -117,6 +121,8 @@ def mount_frontend(app: FastAPI, dist: Path, site_url: str) -> None:
             return page(seo.home_meta(site_url))
         if path == "legal":
             return page(seo.legal_meta(site_url))
+        if path in seo.ACCOUNT_PAGES:
+            return page(seo.account_meta(path))
         country = re.fullmatch(r"pais/([^/]+)/?", path)
         if country:
             return country_page(country.group(1), path)

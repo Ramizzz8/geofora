@@ -99,6 +99,15 @@ def test_home_and_legal_have_their_own_metadata(web):
     assert f'<link rel="canonical" href="{SITE}/legal"' in legal
 
 
+def test_account_pages_have_a_title_but_are_not_indexed(web):
+    for path, title in [("/entrar", "Entrar"), ("/mis-paises", "Mis países"), ("/cuenta", "Mi cuenta"), ("/admin", "Administración")]:
+        r = web.get(path)
+        assert r.status_code == 200
+        assert f"<title>{title} · GEOFORA</title>" in r.text
+        assert '<meta name="robots" content="noindex"' in r.text
+        assert 'rel="canonical"' not in r.text
+
+
 def test_unknown_country_is_404_without_inventing_a_country(web):
     r = web.get("/pais/narnia")
     assert r.status_code == 404

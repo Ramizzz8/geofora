@@ -100,6 +100,11 @@ export default function Globe({
       const begin = performance.now()
       animating = true
       const step = (now) => {
+        // globe.gl puede cambiar el material a mitad de la animación: se reintenta en check()
+        if (!material.color) {
+          animating = false
+          return
+        }
         const k = Math.min(1, (now - begin) / DIM_MS)
         material.color.setScalar(from + (to - from) * (1 - (1 - k) ** 3))
         if (k < 1) frame = requestAnimationFrame(step)
@@ -109,7 +114,7 @@ export default function Globe({
     }
     const check = () => {
       const material = globeRef.current && globeMaterial(globeRef.current)
-      if (material && !animating && Math.abs(material.color.r - to) > 0.01) animate(material)
+      if (material?.color && !animating && Math.abs(material.color.r - to) > 0.01) animate(material)
     }
     check()
     const id = setInterval(check, 500)

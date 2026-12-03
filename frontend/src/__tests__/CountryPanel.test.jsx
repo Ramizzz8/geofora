@@ -1,7 +1,10 @@
-import { render, screen } from '@testing-library/react'
+import { render as rtlRender, screen } from '@testing-library/react'
+import { MemoryRouter } from 'react-router-dom'
 import { afterEach, expect, test, vi } from 'vitest'
 import CountryPanel from '../components/CountryPanel'
 import { CULTURE, JAPON, MUSIC_NONE, NEWS_EMPTY, mockApi } from './mockApi'
+// el botón «Seguir» de la cabecera necesita el router
+const render = (ui) => rtlRender(<MemoryRouter>{ui}</MemoryRouter>)
 
 afterEach(() => vi.unstubAllGlobals())
 

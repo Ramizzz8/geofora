@@ -53,6 +53,15 @@ def legal_meta(site_url: str) -> PageMeta:
     )
 
 
+# páginas de cuenta: se sirven con su título pero no se indexan (no hay nada público en ellas)
+ACCOUNT_PAGES = {"entrar": "Entrar", "mis-paises": "Mis países", "cuenta": "Mi cuenta", "admin": "Administración"}
+
+
+def account_meta(path: str) -> PageMeta:
+    return PageMeta(title=f"{ACCOUNT_PAGES[path]} · {SITE_NAME}",
+                    description="Tu cuenta de GEOFORA.", noindex=True)
+
+
 def country_meta(site_url: str, country: Country) -> PageMeta:
     name = country.name_es
     return PageMeta(

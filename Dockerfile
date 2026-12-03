@@ -23,5 +23,8 @@ ENV STATIC_DIR=/app/static \
     PYTHONUNBUFFERED=1
 VOLUME /data
 EXPOSE 8000
-# un solo worker: con varios, la precarga de noticias se ejecutaría varias veces
-CMD ["uvicorn", "app.main:create_app", "--factory", "--host", "0.0.0.0", "--port", "8000", "--workers", "1", "--proxy-headers"]
+# - un solo worker: con varios, la precarga de noticias se ejecutaría varias veces
+# - la IP real llega de Caddy en X-Forwarded-For; se confía en cualquier origen porque el
+#   puerto 8000 no se publica y solo Caddy llega al contenedor (la usa el límite de intentos)
+# - sin registro de accesos: así la IP de quien visita no queda escrita (política de privacidad)
+CMD ["uvicorn", "app.main:create_app", "--factory", "--host", "0.0.0.0", "--port", "8000", "--workers", "1", "--proxy-headers", "--forwarded-allow-ips", "*", "--no-access-log"]

@@ -34,9 +34,34 @@ function Spanish() {
       </p>
 
       <h2>Política de privacidad</h2>
-      <p><b>GEOFORA no usa cookies</b> ni publicidad y no tiene registro de usuarios ni formularios. Lo único que
-        guarda en tu navegador es el idioma que eliges, y no sale de él. Para saber cuántas visitas recibe usa una
-        estadística anónima, instalada en su propio servidor.</p>
+      <p>GEOFORA no tiene publicidad y se puede usar entera <b>sin cuenta</b>. Crear una es opcional y sirve para
+        seguir países. Sin cuenta, lo único que guarda en tu navegador es el idioma que eliges, y no sale de él. Para
+        saber cuántas visitas recibe usa una estadística anónima, instalada en su propio servidor.</p>
+      <h3>Si creas una cuenta</h3>
+      <ul>
+        <li>
+          <b>Responsable:</b> Andrés Ramírez (<Mail />). <b>Finalidad:</b> darte acceso a tu cuenta y mostrarte los
+          países que sigues. <b>Base legal:</b> tu consentimiento al registrarte y la prestación del servicio que
+          pides (art. 6.1.a y 6.1.b del RGPD).
+        </li>
+        <li>
+          <b>Datos que se guardan:</b> tu correo, una huella de tu contraseña (la contraseña en sí no se guarda), tu
+          rol, la fecha de alta, la de tu último acceso y la de tu última visita a «Mis países», y los países que
+          sigues. No se pide tu nombre ni ningún otro dato. No se ceden a nadie ni se usan para enviarte publicidad.
+        </li>
+        <li>
+          <b>Cookie de sesión:</b> al entrar se guarda la cookie <code>geofora_session</code>, que solo sirve para
+          mantener tu sesión abierta. Es técnica y necesaria, no sigue lo que haces en otras webs y caduca a los 30
+          días o al salir. Por eso no hace falta pedir permiso para usarla.
+        </li>
+        <li>
+          <b>Cuánto tiempo:</b> mientras tengas la cuenta. Al borrarla se elimina todo al momento.
+        </li>
+        <li>
+          Los intentos fallidos de entrar se cuentan unos minutos en la memoria del servidor, con tu correo y tu IP,
+          para frenar a quien intente adivinar contraseñas. No se guardan en disco.
+        </li>
+      </ul>
       <h3>Qué datos se tratan</h3>
       <ul>
         <li>
@@ -64,11 +89,13 @@ function Spanish() {
       </ul>
       <h3>Tus derechos</h3>
       <p>
-        Como GEOFORA no conserva datos personales tuyos, no hay datos que consultar, corregir o borrar. Para
-        cualquier duda puedes escribir a <Mail />. Si consideras que no se respetan tus derechos, puedes reclamar ante la{' '}
+        Si no tienes cuenta, GEOFORA no conserva datos personales tuyos. Si la tienes, en «Mi cuenta» puedes
+        descargar todos tus datos en un archivo (acceso y portabilidad), cambiar tu contraseña y borrar la cuenta
+        con todo lo que contiene (supresión). Para corregir tu correo u oponerte a algún tratamiento, o para
+        cualquier duda, escribe a <Mail />. Si consideras que no se respetan tus derechos, puedes reclamar ante la{' '}
         <Out href="https://www.aepd.es">Agencia Española de Protección de Datos</Out>.
       </p>
-      <p className="source">Última actualización: 30 de octubre de 2026</p>
+      <p className="source">Última actualización: 3 de diciembre de 2026</p>
     </>
   )
 }
@@ -102,9 +129,35 @@ function English() {
       </p>
 
       <h2>Privacy policy</h2>
-      <p><b>GEOFORA does not use cookies</b> or advertising, and has no user accounts or forms. The only thing it
-        stores in your browser is the language you choose, and it never leaves your browser. To know how many visits
-        it receives, it uses anonymous statistics installed on its own server.</p>
+      <p>GEOFORA has no advertising and can be used in full <b>without an account</b>. Creating one is optional and
+        lets you follow countries. Without an account, the only thing it stores in your browser is the language you
+        choose, and it never leaves your browser. To know how many visits it receives, it uses anonymous statistics
+        installed on its own server.</p>
+      <h3>If you create an account</h3>
+      <ul>
+        <li>
+          <b>Controller:</b> Andrés Ramírez (<Mail />). <b>Purpose:</b> giving you access to your account and showing
+          you the countries you follow. <b>Legal basis:</b> your consent when signing up and providing the service you
+          request (GDPR art. 6.1.a and 6.1.b).
+        </li>
+        <li>
+          <b>Data stored:</b> your email, a hash of your password (the password itself is not stored), your role, the
+          date you signed up, your last sign-in and your last visit to «My countries», and the countries you follow.
+          Your name and any other data are not requested. Nothing is shared with anyone or used to send you advertising.
+        </li>
+        <li>
+          <b>Session cookie:</b> when you sign in, the <code>geofora_session</code> cookie is stored, used only to keep
+          you signed in. It is technical and necessary, does not track what you do on other websites and expires after
+          30 days or when you sign out. That is why no consent is needed to use it.
+        </li>
+        <li>
+          <b>How long:</b> for as long as you keep the account. Deleting it removes everything immediately.
+        </li>
+        <li>
+          Failed sign-in attempts are counted for a few minutes in the server&apos;s memory, with your email and IP
+          address, to stop anyone trying to guess passwords. They are not written to disk.
+        </li>
+      </ul>
       <h3>What data is processed</h3>
       <ul>
         <li>
@@ -132,11 +185,12 @@ function English() {
       </ul>
       <h3>Your rights</h3>
       <p>
-        Since GEOFORA keeps no personal data about you, there is no data to access, correct or delete. For any
-        questions you can write to <Mail />. If you believe your rights are not being respected, you can complain to the{' '}
+        Without an account, GEOFORA keeps no personal data about you. With one, in «My account» you can download all
+        your data in a file (access and portability), change your password and delete the account with everything in
+        it (erasure). To correct your email, object to any processing, or for any questions, write to <Mail />. If you believe your rights are not being respected, you can complain to the{' '}
         <Out href="https://www.aepd.es">Spanish Data Protection Agency</Out>.
       </p>
-      <p className="source">Last updated: 30 October 2026</p>
+      <p className="source">Last updated: 3 December 2026</p>
     </>
   )
 }

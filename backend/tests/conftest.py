@@ -15,6 +15,7 @@ def settings(tmp_path):
         db_path=str(tmp_path / "test.db"),
         countries_path=str(FIXTURES / "countries.json"),
         enable_scheduler=False,
+        cookie_secure=False,
     )
 
 

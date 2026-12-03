@@ -7,6 +7,11 @@ import SearchBox from './components/SearchBox'
 import Brand from './components/Brand'
 import Starfield from './components/Starfield'
 import LegalPage from './components/LegalPage'
+import AccountMenu from './components/account/AccountMenu'
+import AccountPanel from './components/account/AccountPanel'
+import AdminPanel from './components/account/AdminPanel'
+import FeedPanel from './components/account/FeedPanel'
+import LoginPanel from './components/account/LoginPanel'
 import SiteFooter from './components/SiteFooter'
 import { OrgBanner } from './components/sections/OrganizationsSection'
 import { getOrganizations, getRegions } from './api'
@@ -32,7 +37,11 @@ function useRegions(iso3, slug) {
   return { regions, counts }
 }
 
-function Home({ legal = false }) {
+// Paneles que no son la ficha de un país: aviso legal y cuentas
+const VIEWS = { legal: LegalPage, login: LoginPanel, feed: FeedPanel, account: AccountPanel, admin: AdminPanel }
+
+function Home({ view = null }) {
+  const View = view && VIEWS[view]
   const { slug } = useParams()
   const { lang } = useLang()
   const navigate = useNavigate()
@@ -43,7 +52,7 @@ function Home({ legal = false }) {
   const highlighted = organizations?.organizations.find((o) => o.id === activeOrg) ?? null
   const toggleOrg = (id) => setActiveOrg((current) => (current === id ? null : id))
   // modo portada: globo a su tamaño inicial o más lejos y ningún panel abierto
-  const hero = !slug && !legal && !zoomed
+  const hero = !slug && !View && !zoomed
 
   useEffect(() => {
     fetch('/data/countries.geojson').then((r) => r.json()).then((g) => setFeatures(g.features))
@@ -59,8 +68,8 @@ function Home({ legal = false }) {
   // en un país se espera a tener el mapa: mientras, vale el título que ya envió el servidor
   useEffect(() => {
     if (slug && !features.length) return
-    document.title = pageTitle({ lang, slug, country: selected?.properties, legal })
-  }, [lang, slug, legal, selected, features.length])
+    document.title = pageTitle({ lang, slug, country: selected?.properties, view })
+  }, [lang, slug, view, selected, features.length])
 
   // /pais/afganistán → /pais/afganistan, para que el globo encuentre el país
   useEffect(() => {
@@ -72,12 +81,13 @@ function Home({ legal = false }) {
       <Starfield />
       <Brand />
       <SearchBox onSelect={goTo} hero={hero} />
-      <Globe features={features} onSelect={goTo} selectedIso3={selected?.properties.iso3 ?? null} panelOpen={Boolean(slug) || legal} onZoomedChange={setZoomed}
+      <Globe features={features} onSelect={goTo} selectedIso3={selected?.properties.iso3 ?? null} panelOpen={Boolean(slug || View)} onZoomedChange={setZoomed}
         highlight={highlighted?.members}
         regions={regions} regionCounts={regionCounts} activeRegionId={activeRegion?.properties.id ?? null} onRegionSelect={toggleRegion} />
       {highlighted && <OrgBanner org={highlighted} onClear={() => setActiveOrg(null)} />}
-      {legal && <LegalPage onClose={() => navigate('/')} />}
+      {View && <View onClose={() => navigate('/')} />}
       <SiteFooter />
+      <AccountMenu panelOpen={Boolean(slug || View)} />
       {slug && (
         <CountryPanel
           key={slug}
@@ -104,7 +114,11 @@ export default function App() {
     <Routes>
       <Route path="/" element={<Home />} />
       <Route path="/pais/:slug" element={<Home />} />
-      <Route path="/legal" element={<Home legal />} />
+      <Route path="/legal" element={<Home view="legal" />} />
+      <Route path="/entrar" element={<Home view="login" />} />
+      <Route path="/mis-paises" element={<Home view="feed" />} />
+      <Route path="/cuenta" element={<Home view="account" />} />
+      <Route path="/admin" element={<Home view="admin" />} />
     </Routes>
   )
 }

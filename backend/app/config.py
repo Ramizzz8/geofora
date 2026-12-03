@@ -19,6 +19,8 @@ class Settings(BaseSettings):
     topics_model_path: str = str(DATA_DIR / "topics" / "model.json.gz")
     # carpeta con la web compilada (frontend/dist); vacía en desarrollo, donde la sirve Vite
     static_dir: str = ""
+    # la cookie de sesión solo viaja por HTTPS; en pruebas con http se desactiva
+    cookie_secure: bool = True
 
 
 @lru_cache

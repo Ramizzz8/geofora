@@ -128,6 +128,12 @@ def region_heatmap(conn: sqlite3.Connection, iso3: str, now: float) -> dict[str,
     return {r["code"]: r["n"] for r in rows}
 
 
+def country_count(conn: sqlite3.Connection, iso3: str, since: float) -> int:
+    """Noticias de un país desde un momento (todas, no solo las guardadas)."""
+    row = conn.execute("SELECT SUM(n) FROM article_counts WHERE iso3 = ? AND slot >= ?", (iso3, since)).fetchone()
+    return row[0] or 0
+
+
 def topic_breakdown(conn: sqlite3.Connection, iso3: str, now: float) -> dict[str, int]:
     """Noticias de las últimas 24 h de un país, por tema."""
     rows = conn.execute(

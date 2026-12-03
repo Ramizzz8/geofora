@@ -89,6 +89,7 @@ test('la página legal está en inglés y menciona que el idioma se recuerda', (
   inEnglish(<LegalPage onClose={() => {}} />)
   expect(screen.getByRole('heading', { name: 'Legal notice' })).toBeInTheDocument()
   expect(screen.getByRole('heading', { name: 'Privacy policy' })).toBeInTheDocument()
-  expect(screen.getByText(/does not use cookies/i)).toBeInTheDocument()
+  expect(screen.getByRole('heading', { name: 'If you create an account' })).toBeInTheDocument()
+  expect(screen.getByText(/download all\s+your data/i)).toBeInTheDocument()
   expect(screen.getByText(/language you choose/i)).toBeInTheDocument()
 })
