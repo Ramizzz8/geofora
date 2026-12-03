@@ -6,9 +6,10 @@
 ## 1. Qué hace
 
 Cada noticia recibe uno de 8 temas. Con ellos se puede:
-- colorear el globo solo con las noticias de un tema;
 - filtrar las noticias de un país por tema, viendo cuántas hay de cada uno;
 - ver el tema en cada noticia.
+
+*(El 3/12 hubo también una barra de temas sobre el globo; Andrés la quitó el mismo día porque no le veía utilidad en la vista principal. El filtro queda solo en las noticias.)*
 
 | Tema | Qué incluye |
 |---|---|
@@ -69,13 +70,12 @@ El deporte va con la cultura porque GDELT casi no tiene etiquetas de deporte: po
   - cada noticia guarda su tema (`articles.topic`);
   - se cuentan las noticias por país y tema en cada tanda (tabla `topic_counts`, 7 días como el resto).
 - **API:**
-  - `/api/heatmap?topic=`;
+  - `/api/heatmap?topic=` (sin uso en la web desde que se quitó la barra del globo);
   - `/api/country/{slug}/topics`;
   - `/api/country/{slug}/news?topic=`;
   - un tema desconocido devuelve 422.
 - **Web:**
-  - una barra de temas sobre el globo, que se oculta en móvil con el panel abierto;
-  - el filtro del panel comparte el estado con esa barra;
+  - el filtro de temas está solo en las noticias del país abierto;
   - cada noticia lleva su etiqueta;
   - una nota avisa de que el clasificador puede equivocarse.
 - **Datos fuera del repositorio:** los titulares de entrenamiento (`backend/topics_data/`, unos 280 MB). Se pueden regenerar con `scripts/topics_dataset.py`. En el repositorio sí están el modelo y el conjunto de evaluación.

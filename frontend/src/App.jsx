@@ -8,7 +8,6 @@ import Brand from './components/Brand'
 import Starfield from './components/Starfield'
 import LegalPage from './components/LegalPage'
 import SiteFooter from './components/SiteFooter'
-import TopicBar from './components/TopicBar'
 import { OrgBanner } from './components/sections/OrganizationsSection'
 import { getOrganizations, getRegions } from './api'
 import { loadRegions } from './regions'
@@ -55,8 +54,6 @@ function Home({ legal = false }) {
   const { regions, counts: regionCounts } = useRegions(selected?.properties.iso3, slug)
   const [activeRegion, setActiveRegion] = useState(null)
   useEffect(() => setActiveRegion(null), [slug])
-  // tema elegido: colorea el globo y filtra las noticias del país abierto
-  const [topic, setTopic] = useState(null)
   const toggleRegion = (r) => setActiveRegion((current) => (current?.properties.id === r.properties.id ? null : r))
 
   // en un país se espera a tener el mapa: mientras, vale el título que ya envió el servidor
@@ -77,9 +74,7 @@ function Home({ legal = false }) {
       <SearchBox onSelect={goTo} hero={hero} />
       <Globe features={features} onSelect={goTo} selectedIso3={selected?.properties.iso3 ?? null} panelOpen={Boolean(slug) || legal} onZoomedChange={setZoomed}
         highlight={highlighted?.members}
-        regions={regions} regionCounts={regionCounts} activeRegionId={activeRegion?.properties.id ?? null} onRegionSelect={toggleRegion}
-        topic={topic} />
-      {!legal && <TopicBar topic={topic} onChange={setTopic} panelOpen={Boolean(slug)} />}
+        regions={regions} regionCounts={regionCounts} activeRegionId={activeRegion?.properties.id ?? null} onRegionSelect={toggleRegion} />
       {highlighted && <OrgBanner org={highlighted} onClear={() => setActiveOrg(null)} />}
       {legal && <LegalPage onClose={() => navigate('/')} />}
       <SiteFooter />
@@ -95,8 +90,6 @@ function Home({ legal = false }) {
           region={activeRegion}
           hasRegions={regions.length > 0}
           onClearRegion={() => setActiveRegion(null)}
-          topic={topic}
-          onTopicChange={setTopic}
         >
           <SearchBox onSelect={goTo} />
         </CountryPanel>

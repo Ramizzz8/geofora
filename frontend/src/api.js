@@ -24,7 +24,7 @@ async function get(path) {
 
 export const getCountries = () => get('/countries')
 export const getCountry = (slug) => get(`/country/${encodeURIComponent(slug)}`)
-export const getHeatmap = (topic) => get(`/heatmap${topic ? `?topic=${topic}` : ''}`)
+export const getHeatmap = () => get('/heatmap')
 const langQuery = (lang) => (lang === 'en' ? '?lang=en' : '')
 export function getNews(slug, lang, regionCodes, topic) {
   const params = new URLSearchParams()

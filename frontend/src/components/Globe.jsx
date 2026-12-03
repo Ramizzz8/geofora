@@ -45,7 +45,7 @@ const MOBILE_LAT_SHIFT = 22
 
 export default function Globe({
   features = [], onSelect, selectedIso3, panelOpen = false, onZoomedChange, highlight,
-  regions = [], regionCounts = {}, activeRegionId = null, onRegionSelect, topic = null,
+  regions = [], regionCounts = {}, activeRegionId = null, onRegionSelect,
 }) {
   const { lang, t } = useLang()
   const globeRef = useRef()
@@ -59,12 +59,11 @@ export default function Globe({
   const zoomed = useRef(false)
 
   useEffect(() => {
-    let alive = true
-    const load = () => getHeatmap(topic).then((d) => alive && setCounts(d.counts)).catch(() => {})
+    const load = () => getHeatmap().then((d) => setCounts(d.counts)).catch(() => {})
     load()
     const id = setInterval(load, HEATMAP_REFRESH_MS)
-    return () => { alive = false; clearInterval(id) }
-  }, [topic])
+    return () => clearInterval(id)
+  }, [])
 
   useEffect(() => {
     const controls = globeRef.current?.controls()
@@ -171,11 +170,7 @@ export default function Globe({
       polygonsTransitionDuration={400}
       polygonLabel={(f) => {
         const n = isRegion(f) ? regionCount(f, regionCounts) : counts[f.properties.iso3] ?? 0
-        // las regiones siempre cuentan todas sus noticias; los países, las del tema elegido
-        const text = topic && !isRegion(f)
-          ? t('globeNewsTopic', { n, topic: t(`topic.${topic}`).toLowerCase() })
-          : t('globeNews', { n })
-        return `<div class="globe-label"><b>${escapeHtml(countryName(f.properties, lang))}</b><br>${text}</div>`
+        return `<div class="globe-label"><b>${escapeHtml(countryName(f.properties, lang))}</b><br>${t('globeNews', { n })}</div>`
       }}
       onZoom={({ altitude }) => {
         initialAltitude.current ??= altitude

@@ -96,7 +96,7 @@ function TopicFilter({ slug, topic, onChange }) {
     return () => { alive = false }
   }, [slug])
   const shown = TOPICS.filter((k) => counts?.[k] || k === topic)
-  if (!onChange || (!shown.length && !topic)) return null
+  if (!shown.length && !topic) return null
   return (
     <div className="topic-filter" role="group" aria-label={t('topicsLabel')}>
       <button type="button" aria-pressed={topic === null} onClick={() => onChange(null)}>{t('allTopics')}</button>
@@ -110,11 +110,10 @@ function TopicFilter({ slug, topic, onChange }) {
 }
 
 // region: región del globo pulsada (feature de data/regions) o null para todo el país
-// topic: tema elegido (en el globo o aquí) o null para todos
-export default function NewsSection({
-  slug, region = null, hasRegions = false, onClearRegion, topic = null, onTopicChange,
-}) {
+export default function NewsSection({ slug, region = null, hasRegions = false, onClearRegion }) {
   const { lang, t } = useLang()
+  // tema elegido en el filtro de las noticias, o null para todos
+  const [topic, setTopic] = useState(null)
   const codes = region?.properties.codes.join(',')
   const state = useFetch(
     useCallback((s) => getNews(s, lang, codes?.split(','), topic), [lang, codes, topic]), slug)
@@ -131,7 +130,7 @@ export default function NewsSection({
       {(data) => {
         const filter = (
           <>
-            <TopicFilter slug={slug} topic={topic} onChange={onTopicChange} />
+            <TopicFilter slug={slug} topic={topic} onChange={setTopic} />
             <RegionFilter region={region} hasRegions={hasRegions} onClear={onClearRegion} />
           </>
         )
