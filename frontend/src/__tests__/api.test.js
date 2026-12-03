@@ -34,3 +34,10 @@ test('el nombre del país va codificado en la URL', async () => {
   await getNews('a b/c')
   expect(fetch).toHaveBeenCalledWith('/api/country/a%20b%2Fc/news')
 })
+
+test('getNews añade el idioma y los códigos de la región', async () => {
+  const fetch = vi.fn(async () => new Response('{}', { status: 200 }))
+  vi.stubGlobal('fetch', fetch)
+  await getNews('francia', 'en', ['FRA8', 'FRA1'])
+  expect(fetch).toHaveBeenCalledWith('/api/country/francia/news?lang=en&region=FRA8%2CFRA1')
+})

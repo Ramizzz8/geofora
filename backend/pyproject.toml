@@ -10,7 +10,8 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-dev = ["pytest>=8", "pytest-asyncio>=0.24", "respx>=0.21"]
+dev = ["pytest>=8", "pytest-asyncio>=0.24", "respx>=0.21", "shapely>=2"]
+scripts = ["shapely>=2"]  # scripts/build_regions.py
 
 [build-system]
 requires = ["setuptools>=68"]

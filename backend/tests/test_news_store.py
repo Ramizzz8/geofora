@@ -76,3 +76,37 @@ def test_same_title_from_different_urls_shown_once(conn):
     arts, _ = recent_articles(conn, "AFG", NOW)
     assert [x.url for x in arts].count("https://mirror/1") + [x.url for x in arts].count("https://x/1") == 1
     assert len(arts) == 7
+
+
+def test_filters_by_any_code_of_the_region(conn):
+    from dataclasses import replace
+    save_articles(conn, "ESP", [
+        replace(art(1, 1), regions=("SP29",)),
+        replace(art(2, 1), regions=("SP56", "SP29")),
+        replace(art(3, 1), regions=("SP60",)),
+        replace(art(4, 1), regions=("SP290",)),  # no confunde códigos que empiezan igual
+    ])
+    assert {a.url for a in recent_articles(conn, "ESP", NOW, regions=["SP29"])[0]} == {"https://x/1", "https://x/2"}
+    assert {a.url for a in recent_articles(conn, "ESP", NOW, regions=["SP60", "SP56"])[0]} == {"https://x/2", "https://x/3"}
+    assert recent_articles(conn, "ESP", NOW, regions=["SP29"])[0][0].regions in {("SP29",), ("SP56", "SP29")}
+
+
+def test_region_heatmap_sums_last_24h_of_one_country(conn):
+    from app.news.store import region_heatmap, save_region_counts
+    save_region_counts(conn, NOW - 2 * H, "en", {("ESP", "SP29"): 3, ("ESP", "SP56"): 1, ("COL", "CO02"): 5})
+    save_region_counts(conn, NOW - 2 * H, "tr", {("ESP", "SP29"): 2})
+    save_region_counts(conn, NOW - 30 * H, "en", {("ESP", "SP56"): 9})
+    assert region_heatmap(conn, "ESP", NOW) == {"SP29": 5, "SP56": 1}
+    prune(conn, NOW - 24 * H)
+    assert conn.execute("SELECT COUNT(*) FROM region_counts").fetchone()[0] == 4  # solo se borra la de hace 30 h
+
+
+def test_old_database_gets_the_regions_column_and_keeps_its_news(tmp_path):
+    c = connect(str(tmp_path / "old.db"))
+    c.execute("CREATE TABLE articles (url TEXT NOT NULL, iso3 TEXT NOT NULL, title TEXT NOT NULL, language TEXT NOT NULL,"
+              " domain TEXT NOT NULL, source_country TEXT NOT NULL, seen_at REAL NOT NULL, score INTEGER NOT NULL DEFAULT 0,"
+              " image TEXT, PRIMARY KEY (url, iso3))")
+    c.execute("INSERT INTO articles VALUES ('https://x/1', 'AFG', 't', 'en', 'x.com', '', ?, 1, NULL)", (NOW,))
+    init_db(c)
+    (a,), _ = recent_articles(c, "AFG", NOW)
+    assert a.regions == ()

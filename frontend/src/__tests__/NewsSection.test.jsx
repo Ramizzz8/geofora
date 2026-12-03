@@ -89,3 +89,26 @@ test('con pocas noticias no aparece el botón', async () => {
   await screen.findByText('Titular 1')
   expect(screen.queryByRole('button', { name: /Ver más/ })).toBeNull()
 })
+
+const ANTIOQUIA = { properties: { id: 'COL-2', name_es: 'Antioquia', name_en: 'Antioquia', codes: ['CO02'] } }
+
+test('con una región elegida pide solo sus noticias y permite volver a todo el país', async () => {
+  const fetch = mockApi({
+    '/api/country/colombia/news?region=CO02': { range: '48h', articles: [{ ...article, url: 'https://m/a', title: 'Medellín' }], updated_at: NOW_S },
+  })
+  const onClear = vi.fn()
+  render(<NewsSection slug="colombia" region={ANTIOQUIA} hasRegions onClearRegion={onClear} />)
+  expect(await screen.findByText('Medellín')).toBeInTheDocument()
+  expect(screen.getByText('Noticias de Antioquia')).toBeInTheDocument()
+  expect(fetch).toHaveBeenCalledWith('/api/country/colombia/news?region=CO02')
+  await userEvent.click(screen.getByRole('button', { name: 'Ver todo el país' }))
+  expect(onClear).toHaveBeenCalled()
+})
+
+test('región sin noticias y pista para elegir una', async () => {
+  mockApi({ '/api/country/colombia/news?region=CO02': NEWS_EMPTY, '/api/country/colombia/news': NEWS_EMPTY })
+  const { rerender } = render(<NewsSection slug="colombia" region={ANTIOQUIA} hasRegions />)
+  expect(await screen.findByText('No hay noticias recientes de esta región')).toBeInTheDocument()
+  rerender(<NewsSection slug="colombia" hasRegions />)
+  expect(await screen.findByText('Pulsa una región en el globo para ver solo sus noticias.')).toBeInTheDocument()
+})

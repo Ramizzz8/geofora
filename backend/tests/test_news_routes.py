@@ -62,3 +62,18 @@ def test_news_unknown_lang_falls_back_to_spanish(client):
     r = client.get("/api/country/japon/news?lang=xx")
     assert r.status_code == 200
     assert r.json()["articles"][0]["title"] == "Hola"
+
+
+def test_regions_and_news_of_one_region(client):
+    from app.news.store import save_region_counts
+    now = time.time()
+    db = client.app.state.db
+    save_region_counts(db, now - 60, "en", {("JPN", "JA40"): 2})
+    save_articles(db, "JPN", [
+        Article("https://x/t", "Tokio", "en", "x.com", "", now - 60, regions=("JA40",)),
+        Article("https://x/o", "Osaka", "en", "x.com", "", now - 60, regions=("JA32",)),
+    ])
+    assert client.get("/api/country/japon/regions").json() == {"counts": {"JA40": 2}}
+    body = client.get("/api/country/japon/news?region=JA40,JA01").json()
+    assert [a["title"] for a in body["articles"]] == ["Tokio"]
+    assert client.get("/api/country/japon/news?region=x' OR 1").status_code == 422

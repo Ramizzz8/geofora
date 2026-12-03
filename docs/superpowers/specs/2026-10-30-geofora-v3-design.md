@@ -89,7 +89,7 @@ GoatCounter no identifica a las personas, así que no sirve para saber si vuelve
 
 - Noticias escritas o verificadas por nosotros: GEOFORA agrega y siempre enlaza a la fuente.
 - Una app móvil nativa, redes sociales o comentarios.
-- Ciudades y regiones: la unidad sigue siendo el país.
+- Ciudades, y fichas propias de cada región: la ficha completa sigue siendo del país. *(Desde el 3/12, el globo sí muestra la división interna de cada país coloreada por noticias y permite filtrar las noticias por región: Fase 3b, ver §10.)*
 - URLs propias para el inglés: solo si los datos muestran interés internacional.
 
 ## 9. Riesgos
@@ -100,3 +100,14 @@ GoatCounter no identifica a las personas, así que no sirve para saber si vuelve
 | Un resumen con IA inventa datos | Resúmenes con enlaces a las noticias usadas y marcados como generados por IA |
 | Con cuentas ya hay datos personales | Política de privacidad, borrado de cuenta y solo los datos imprescindibles (Fase 4). «No tiene registro de usuarios» dejará de ser cierto en la página legal |
 | Poco tiempo: cinco fases grandes por delante | Cada fase se publica terminada; si falta tiempo, se recorta desde el final (resumen IA y correo) |
+
+## 10. Fase 3b · Regiones (añadida el 3/12/2026, a petición de Andrés)
+
+Al abrir un país, el globo muestra su división interna (comunidades autónomas, departamentos, estados…) coloreada por las noticias de las últimas 24 h que mencionan cada región. Al pulsar una región, las noticias del panel se filtran a ella.
+
+**Decisiones:**
+- **Dato del color: noticias, no economía.** No hay datos económicos por región comparables en todos los países; GDELT sí indica la región de cada lugar que menciona una noticia, para todos.
+- **Mapas: Natural Earth 1:10m** (dominio público), procesados con `backend/scripts/build_regions.py` en un archivo pequeño por país (`frontend/public/data/regions/`, 214 países, 2,9 MB en total; solo se descarga el del país abierto).
+- **Primer nivel real.** Donde Natural Earth trae provincias o municipios se unen en su primer nivel (España, Francia, Italia, Reino Unido, Filipinas, Eslovenia, Macedonia del Norte, Kosovo).
+- **Códigos.** Cada región guarda los códigos FIPS con que GDELT la nombra. Comprobado con archivos GKG reales: el 99 % de las menciones de regiones coinciden. Correcciones a mano documentadas en el script (Estados Unidos usa el código postal; Canarias, Londres y Dublín).
+- **Almacenamiento.** Cada noticia guarda las regiones que menciona y se cuentan las noticias por región en cada tanda de 15 min (tabla `region_counts`, 7 días como el resto). Además de las 5 mejores noticias del país por tanda, se guarda la mejor de cada región, para que todas tengan noticias propias.

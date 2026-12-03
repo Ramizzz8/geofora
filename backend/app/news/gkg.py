@@ -11,6 +11,7 @@ import zipfile
 from collections import Counter, defaultdict
 from dataclasses import replace
 from datetime import datetime, timedelta, timezone
+from typing import NamedTuple
 
 import httpx
 
@@ -19,6 +20,7 @@ from app.news.gdelt import Article
 BASE_URL = "http://data.gdeltproject.org/gdeltv2"
 SLOT = timedelta(minutes=15)
 MAX_COUNTRIES = 3
+PER_REGION_CAP = 1  # además de las mejores del país, la mejor de cada región en cada tanda
 
 # idiomas que GDELT traduce (ISO 639-3 → ISO 639-1)
 LANG3 = {
@@ -71,11 +73,41 @@ def _main_countries(locations: str, fips: dict[str, str]) -> list[tuple[str, int
     return [(iso3, n) for iso3, n in points.most_common(MAX_COUNTRIES) if n * 2 >= top]
 
 
-def parse_gkg(
-    text: str, fips: dict[str, str], per_country_cap: int = 5
-) -> tuple[dict[str, list[Article]], dict[str, int]]:
+def _regions(locations: str) -> dict[str, set[str]]:
+    """Regiones mencionadas, por código FIPS de país: {"SP": {"SP29"}}. Los lugares de
+    tipo 1 son el país entero y los códigos que acaban en 00, regiones sin identificar."""
+    out: dict[str, set[str]] = defaultdict(set)
+    for loc in locations.split(";"):
+        parts = loc.split("#")
+        if len(parts) > 3 and parts[0] != "1" and len(parts[3]) == 4 and not parts[3].endswith("00"):
+            out[parts[2]].add(parts[3])
+    return out
+
+
+def _keep_best(items: list[Article], per_country_cap: int) -> list[Article]:
+    ranked = sorted(items, key=lambda a: -a.score)
+    kept = ranked[:per_country_cap]
+    # así cada región tiene noticias propias aunque no esté entre las más relevantes del país
+    per_region: Counter = Counter()
+    for a in ranked[:per_country_cap]:
+        per_region.update(a.regions)
+    for a in ranked[per_country_cap:]:
+        if any(per_region[r] < PER_REGION_CAP for r in a.regions):
+            kept.append(a)
+            per_region.update(a.regions)
+    return kept
+
+
+class Batch(NamedTuple):
+    articles: dict[str, list[Article]]  # por país, solo las que se guardan
+    counts: dict[str, int]  # noticias por país (todas)
+    region_counts: dict[tuple[str, str], int]  # noticias por (país, región)
+
+
+def parse_gkg(text: str, fips: dict[str, str], per_country_cap: int = 5) -> Batch:
     articles: dict[str, list[Article]] = defaultdict(list)
     counts: Counter = Counter()
+    region_counts: Counter = Counter()
     for line in text.splitlines():
         f = line.split("\t")
         if len(f) < 27:
@@ -99,9 +131,12 @@ def parse_gkg(
             # las fotos por http las bloquearía el navegador en una web https
             image=f[18] if f[18].startswith("https://") else None,
         )
+        regions = _regions(f[9])
         for iso3, score in countries:
+            mentioned = sorted(set().union(*(codes for code, codes in regions.items() if fips.get(code) == iso3)))
             counts[iso3] += 1
-            articles[iso3].append(replace(article, score=score))
+            region_counts.update((iso3, r) for r in mentioned)
+            articles[iso3].append(replace(article, score=score, regions=tuple(mentioned)))
     # de cada tanda se guardan solo las más relevantes de cada país
-    top = {iso3: sorted(items, key=lambda a: -a.score)[:per_country_cap] for iso3, items in articles.items()}
-    return top, dict(counts)
+    top = {iso3: _keep_best(items, per_country_cap) for iso3, items in articles.items()}
+    return Batch(top, dict(counts), dict(region_counts))

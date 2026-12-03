@@ -6,7 +6,7 @@ import time
 from datetime import datetime, timedelta, timezone
 
 from app.news.gkg import SLOT, fetch_gkg, file_url, parse_gkg, slot_floor
-from app.news.store import HOUR, prune, save_articles, save_counts
+from app.news.store import HOUR, prune, save_articles, save_counts, save_region_counts
 
 log = logging.getLogger(__name__)
 
@@ -58,10 +58,11 @@ async def ingest(
                     break  # aún no publicado: se reintenta en la próxima vuelta
                 log.warning("gkg %s %s never published, skipping", stream, slot)
             else:
-                articles, counts = parse_gkg(text, fips)
+                articles, counts, region_counts = parse_gkg(text, fips)
                 for iso3, items in articles.items():
                     save_articles(conn, iso3, items)
                 save_counts(conn, slot.timestamp(), stream, counts)
+                save_region_counts(conn, slot.timestamp(), stream, region_counts)
                 log.info("gkg %s %s: %d countries, %d articles", stream, slot, len(counts), sum(counts.values()))
             _set_cursor(conn, stream, slot)
             slot += SLOT

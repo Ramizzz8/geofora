@@ -16,6 +16,7 @@ CREATE TABLE IF NOT EXISTS articles (
     seen_at REAL NOT NULL,
     score INTEGER NOT NULL DEFAULT 0,
     image TEXT,
+    regions TEXT NOT NULL DEFAULT '',  -- códigos FIPS separados por espacios: "SP29 SP56"
     -- una misma noticia puede hablar de varios países y cuenta para cada uno
     PRIMARY KEY (url, iso3)
 );
@@ -27,6 +28,15 @@ CREATE TABLE IF NOT EXISTS article_counts (
     stream TEXT NOT NULL,
     n INTEGER NOT NULL,
     PRIMARY KEY (iso3, slot, stream)
+);
+-- lo mismo por región: (ESP, SP29) = noticias que mencionan la Comunidad de Madrid
+CREATE TABLE IF NOT EXISTS region_counts (
+    iso3 TEXT NOT NULL,
+    code TEXT NOT NULL,
+    slot REAL NOT NULL,
+    stream TEXT NOT NULL,
+    n INTEGER NOT NULL,
+    PRIMARY KEY (iso3, code, slot, stream)
 );
 CREATE TABLE IF NOT EXISTS translations (
     hash TEXT PRIMARY KEY,
@@ -48,5 +58,8 @@ def init_db(conn: sqlite3.Connection) -> None:
     if cols and ([c["name"] for c in cols if c["pk"]] == ["url"] or not {"score", "image"} <= {c["name"] for c in cols}):
         # esquema antiguo; es una caché de 7 días, se recrea
         conn.execute("DROP TABLE articles")
+    elif cols and "regions" not in {c["name"] for c in cols}:
+        # las noticias ya guardadas se conservan, sin regiones
+        conn.execute("ALTER TABLE articles ADD COLUMN regions TEXT NOT NULL DEFAULT ''")
     conn.executescript(SCHEMA)
     conn.commit()

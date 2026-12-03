@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import GlobeGL from 'react-globe.gl'
 import { getHeatmap } from '../api'
-import { center, isZoomedIn } from '../geo'
+import { center, isZoomedIn, viewAltitude } from '../geo'
 import { escapeHtml } from '../format'
 import { heatColor } from '../heatColor'
 import { countryName, useLang } from '../i18n'
+import { isRegion, regionCount } from '../regions'
 
 const HEATMAP_REFRESH_MS = 10 * 60 * 1000
 
@@ -21,7 +22,10 @@ function useWindowSize() {
 const PANEL_SPACE = 570 // ancho del panel lateral + margen
 const MOBILE_LAT_SHIFT = 22
 
-export default function Globe({ features = [], onSelect, selectedIso3, panelOpen = false, onZoomedChange, highlight }) {
+export default function Globe({
+  features = [], onSelect, selectedIso3, panelOpen = false, onZoomedChange, highlight,
+  regions = [], regionCounts = {}, activeRegionId = null, onRegionSelect,
+}) {
   const { lang, t } = useLang()
   const globeRef = useRef()
   const { w, h } = useWindowSize()
@@ -58,11 +62,31 @@ export default function Globe({ features = [], onSelect, selectedIso3, panelOpen
     const { lat, lng } = center(f)
     // en móvil la hoja inferior tapa la mitad de abajo: se mira algo más al sur
     const shift = window.innerWidth < 768 ? MOBILE_LAT_SHIFT : 0
-    globeRef.current.pointOfView({ lat: lat - shift, lng, altitude: 1.9 }, 900)
+    const altitude = viewAltitude(f)
+    globeRef.current.pointOfView({ lat: lat - shift * Math.min(1, altitude / 1.9), lng, altitude }, 900)
   }, [selectedIso3, features])
 
   const max = useMemo(() => Math.max(0, ...Object.values(counts)), [counts])
   const members = useMemo(() => new Set(highlight ?? []), [highlight])
+
+  // el país abierto se sustituye por sus regiones, coloreadas por sus propias noticias
+  const showRegions = Boolean(selectedIso3) && regions.length > 0
+  const polygons = useMemo(
+    () => (showRegions ? [...features.filter((f) => f.properties.iso3 !== selectedIso3), ...regions] : features),
+    [showRegions, features, regions, selectedIso3],
+  )
+  const regionMax = useMemo(
+    () => Math.max(0, ...regions.map((r) => regionCount(r, regionCounts))),
+    [regions, regionCounts],
+  )
+
+  const regionColor = (f) => {
+    if (f.properties.id === activeRegionId) return 'rgba(124, 196, 255, 0.6)'
+    if (f === hovered) return 'rgba(169, 214, 255, 0.4)'
+    const n = regionCount(f, regionCounts)
+    // sin noticias se tiñe un poco para que se vea qué país está abierto
+    return n ? heatColor(n, regionMax) : 'rgba(124, 196, 255, 0.12)'
+  }
 
   return (
     <div className="globe-wrap">
@@ -76,19 +100,24 @@ export default function Globe({ features = [], onSelect, selectedIso3, panelOpen
       showAtmosphere
       atmosphereColor="#5b8cff"
       atmosphereAltitude={0.18}
-      polygonsData={features}
+      polygonsData={polygons}
       polygonCapColor={(f) =>
-        f.properties.iso3 === selectedIso3 ? 'rgba(124, 196, 255, 0.45)'
+        isRegion(f) ? regionColor(f)
+          : f.properties.iso3 === selectedIso3 ? 'rgba(124, 196, 255, 0.45)'
           : f === hovered ? 'rgba(169, 214, 255, 0.3)'
             // miembros de la organización seleccionada: tienen prioridad sobre el mapa de calor
             : members.size ? (members.has(f.properties.iso3) ? 'rgba(186, 150, 255, 0.62)' : 'rgba(0, 0, 0, 0)')
+            // con las regiones a la vista, los demás países se apagan para que destaquen
+            : showRegions ? 'rgba(0, 0, 0, 0)'
             : heatColor(counts[f.properties.iso3] ?? 0, max)}
       polygonSideColor={() => 'rgba(124, 196, 255, 0.15)'}
-      polygonStrokeColor={() => 'rgba(255, 255, 255, 0.28)'}
-      polygonAltitude={(f) => (f === hovered || f.properties.iso3 === selectedIso3 ? 0.03 : 0.008)}
+      polygonStrokeColor={(f) => (isRegion(f) ? 'rgba(255, 255, 255, 0.55)' : 'rgba(255, 255, 255, 0.28)')}
+      polygonAltitude={(f) =>
+        isRegion(f) ? (f === hovered || f.properties.id === activeRegionId ? 0.022 : 0.012)
+          : f === hovered || f.properties.iso3 === selectedIso3 ? 0.03 : 0.008}
       polygonsTransitionDuration={250}
       polygonLabel={(f) => {
-        const n = counts[f.properties.iso3] ?? 0
+        const n = isRegion(f) ? regionCount(f, regionCounts) : counts[f.properties.iso3] ?? 0
         return `<div class="globe-label"><b>${escapeHtml(countryName(f.properties, lang))}</b><br>${t('globeNews', { n })}</div>`
       }}
       onZoom={({ altitude }) => {
@@ -100,7 +129,7 @@ export default function Globe({ features = [], onSelect, selectedIso3, panelOpen
         }
       }}
       onPolygonHover={setHovered}
-      onPolygonClick={(f) => onSelect(f.properties.slug)}
+      onPolygonClick={(f) => (isRegion(f) ? onRegionSelect?.(f) : onSelect(f.properties.slug))}
     />
     </div>
   )

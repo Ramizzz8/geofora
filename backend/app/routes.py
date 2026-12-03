@@ -1,4 +1,5 @@
 import logging
+import re
 import time
 from dataclasses import asdict
 
@@ -10,7 +11,7 @@ from app.culture import get_culture
 from app.economy import get_economy
 from app.music import fresh_preview, get_music
 from app.photos import get_photos
-from app.news.store import heatmap, last_seen, recent_articles
+from app.news.store import heatmap, last_seen, recent_articles, region_heatmap
 from app.translate import translate_titles
 
 log = logging.getLogger(__name__)
@@ -56,11 +57,23 @@ async def get_heatmap(request: Request):
     return {"counts": heatmap(db, time.time()), "updated_at": last_seen(db)}
 
 
-@router.get("/country/{slug}/news")
-async def get_news(request: Request, slug: str, lang: str = "es"):
+REGION_CODES = re.compile(r"^[A-Z]{2}[0-9A-Z]{2}(,[A-Z]{2}[0-9A-Z]{2}){0,49}$")
+
+
+@router.get("/country/{slug}/regions")
+async def get_regions(request: Request, slug: str):
     country = get_country_or_404(request, slug)
+    return {"counts": region_heatmap(request.app.state.db, country.iso3, time.time())}
+
+
+@router.get("/country/{slug}/news")
+async def get_news(request: Request, slug: str, lang: str = "es", region: str | None = None):
+    """region: códigos FIPS de una región separados por comas (SP29 o FRA8,FRA1)."""
+    country = get_country_or_404(request, slug)
+    if region is not None and not REGION_CODES.match(region):
+        raise HTTPException(status_code=422, detail="Región no válida")
     db = request.app.state.db
-    articles, rng = recent_articles(db, country.iso3, time.time())
+    articles, rng = recent_articles(db, country.iso3, time.time(), regions=region.split(",") if region else None)
     out = await translate_titles(db, request.app.state.translator, articles, target=_lang(lang))
     return {"range": rng, "articles": [asdict(a) for a in out], "updated_at": last_seen(db)}
 

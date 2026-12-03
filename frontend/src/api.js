@@ -26,7 +26,14 @@ export const getCountries = () => get('/countries')
 export const getCountry = (slug) => get(`/country/${encodeURIComponent(slug)}`)
 export const getHeatmap = () => get('/heatmap')
 const langQuery = (lang) => (lang === 'en' ? '?lang=en' : '')
-export const getNews = (slug, lang) => get(`/country/${encodeURIComponent(slug)}/news${langQuery(lang)}`)
+export function getNews(slug, lang, regionCodes) {
+  const params = new URLSearchParams()
+  if (lang === 'en') params.set('lang', 'en')
+  if (regionCodes?.length) params.set('region', regionCodes.join(','))
+  const query = params.size ? `?${params}` : ''
+  return get(`/country/${encodeURIComponent(slug)}/news${query}`)
+}
+export const getRegions = (slug) => get(`/country/${encodeURIComponent(slug)}/regions`)
 export const getMusic = (slug) => get(`/country/${encodeURIComponent(slug)}/music`)
 export const getCulture = (slug, lang) => get(`/country/${encodeURIComponent(slug)}/culture${langQuery(lang)}`)
 export const getPhotos = (slug) => get(`/country/${encodeURIComponent(slug)}/photos`)

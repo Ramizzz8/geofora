@@ -1,7 +1,7 @@
-import { useCallback, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { getNews } from '../../api'
 import { languageName, timeAgo } from '../../format'
-import { useLang } from '../../i18n'
+import { countryName, useLang } from '../../i18n'
 import { useFetch } from '../../useFetch'
 import Section from './Section'
 
@@ -71,17 +71,40 @@ function NewsGrid({ articles }) {
   )
 }
 
-export default function NewsSection({ slug }) {
+function RegionFilter({ region, hasRegions, onClear }) {
   const { lang, t } = useLang()
-  const state = useFetch(useCallback((s) => getNews(s, lang), [lang]), slug)
+  if (!region) return hasRegions ? <p className="muted small">{t('regionsHint')}</p> : null
   return (
+    <p className="region-filter">
+      <span>{t('regionNews', { name: countryName(region.properties, lang) })}</span>
+      <button type="button" className="link-button" onClick={onClear}>{t('wholeCountry')}</button>
+    </p>
+  )
+}
+
+// region: región del globo pulsada (feature de data/regions) o null para todo el país
+export default function NewsSection({ slug, region = null, hasRegions = false, onClearRegion }) {
+  const { lang, t } = useLang()
+  const codes = region?.properties.codes.join(',')
+  const state = useFetch(useCallback((s) => getNews(s, lang, codes?.split(',')), [lang, codes]), slug)
+  const ref = useRef(null)
+
+  // al elegir una región en el globo se lleva la vista a sus noticias
+  useEffect(() => {
+    if (region) ref.current?.scrollIntoView?.({ behavior: 'smooth', block: 'start' })
+  }, [region])
+
+  return (
+    <div ref={ref}>
     <Section title={t('news')} state={state}>
       {(data) => {
-        if (data.articles.length === 0) return <p className="muted">{t('noNews')}</p>
+        const filter = <RegionFilter region={region} hasRegions={hasRegions} onClear={onClearRegion} />
+        if (data.articles.length === 0) return <>{filter}<p className="muted">{t(region ? 'noRegionNews' : 'noNews')}</p></>
         const hero = data.articles.find((a) => a.image)
         const rest = data.articles.filter((a) => a !== hero)
         return (
           <>
+            {filter}
             {data.updated_at && <p className="muted small">{t('updated', { when: timeAgo(data.updated_at, lang) })}</p>}
             {data.range === '7d' && <p className="muted small">{t('last7Days')}</p>}
             {hero && <NewsCard a={hero} hero />}
@@ -91,5 +114,6 @@ export default function NewsSection({ slug }) {
         )
       }}
     </Section>
+    </div>
   )
 }
