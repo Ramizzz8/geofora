@@ -116,7 +116,11 @@ def mount_frontend(app: FastAPI, dist: Path, site_url: str) -> None:
             raise HTTPException(status_code=404)
         file = (root / path).resolve()
         if file.is_file() and file.is_relative_to(root) and file != root / "index.html":
-            return FileResponse(file)
+            # los de assets/ llevan una huella en el nombre y no cambian nunca; el resto
+            # (datos del mapa, texturas, favicon) se revalida para que los arreglos lleguen
+            immutable = path.startswith("assets/")
+            return FileResponse(file, headers={
+                "Cache-Control": "public, max-age=31536000, immutable" if immutable else "no-cache"})
         if path == "":
             return page(seo.home_meta(site_url))
         if path == "legal":

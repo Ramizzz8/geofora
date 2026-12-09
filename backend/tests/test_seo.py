@@ -1,6 +1,7 @@
 import json
 import re
 import xml.etree.ElementTree as ET
+from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
@@ -134,3 +135,13 @@ def test_territory_on_the_map_without_data_is_not_indexed(web):
 def test_static_files_still_served(web):
     r = web.get("/data/countries.geojson")
     assert r.status_code == 200 and json.loads(r.text)["type"] == "FeatureCollection"
+
+
+def test_map_data_is_revalidated_and_hashed_assets_are_cached_forever(web, settings):
+    # los datos del mapa pueden corregirse (9/12/2026: Nunavut cubría el globo) y el
+    # navegador no debe quedarse con la copia vieja
+    assert web.get("/data/countries.geojson").headers["cache-control"] == "no-cache"
+    assets = Path(settings.static_dir) / "assets"
+    assets.mkdir()
+    (assets / "index-abc123.js").write_text("1", encoding="utf-8")
+    assert "immutable" in web.get("/assets/index-abc123.js").headers["cache-control"]
