@@ -11,7 +11,8 @@ from collections import defaultdict
 from pathlib import Path
 
 import httpx
-from shapely.geometry import mapping, shape
+from shapely.geometry import Polygon, mapping, shape
+from shapely.geometry.polygon import orient
 from shapely.ops import unary_union
 from shapely.validation import make_valid
 
@@ -107,6 +108,29 @@ def _round(coords, ndigits: int):
     return [_round(c, ndigits) for c in coords]
 
 
+def clean_geometry(geometry: dict) -> dict | None:
+    """Deja cada anillo exterior en sentido horario (y los huecos al revés) y quita los
+    anillos sin área.
+
+    Tras simplificar y redondear, algunos islotes quedan como triángulos casi planos con
+    los vértices al revés. d3-geo (lo que usa el globo) entiende un anillo al revés como
+    «toda la Tierra menos este trozo», y la región acababa cubriendo el planeta entero
+    (pasó con Nunavut el 9/12/2026)."""
+    polygons = geometry["coordinates"] if geometry["type"] == "MultiPolygon" else [geometry["coordinates"]]
+    kept = []
+    for rings in polygons:
+        poly = Polygon(rings[0], rings[1:])
+        if Polygon(rings[0]).area == 0:
+            continue
+        kept.append(mapping(orient(poly, sign=-1.0))["coordinates"])
+    if not kept:
+        return None
+    lists = [[[list(pt) for pt in ring] for ring in rings] for rings in kept]
+    if len(lists) == 1:
+        return {"type": "Polygon", "coordinates": lists[0]}
+    return {"type": "MultiPolygon", "coordinates": lists}
+
+
 def to_geojson(regions: list[dict]) -> dict:
     shapes = [unary_union([make_valid(shape(g)) for g in r["geometries"]]) for r in regions]
     # cuanto más grande es el país, más se simplifica: en el globo no se aprecia el detalle
@@ -119,10 +143,13 @@ def to_geojson(regions: list[dict]) -> dict:
         if not polys or simple.is_empty:
             continue
         geometry = mapping(unary_union(polys))
+        geometry = clean_geometry({"type": geometry["type"], "coordinates": _round(geometry["coordinates"], 3)})
+        if geometry is None:
+            continue
         features.append({
             "type": "Feature",
             "properties": {k: r[k] for k in ("id", "name_es", "name_en", "codes")},
-            "geometry": {"type": geometry["type"], "coordinates": _round(geometry["coordinates"], 3)},
+            "geometry": geometry,
         })
     return {"type": "FeatureCollection", "features": features}
 

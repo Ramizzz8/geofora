@@ -1,4 +1,7 @@
-from scripts.build_regions import fips_codes, group_regions, to_geojson
+import json
+from pathlib import Path
+
+from scripts.build_regions import clean_geometry, fips_codes, group_regions, to_geojson
 
 
 def square(x, y):
@@ -83,3 +86,32 @@ def test_us_states_use_the_postal_code_like_gdelt():
 def test_corrections_can_add_gdelt_codes():
     (dublin,) = group_regions([province("IRL", "IRL-1", "Dublin", "EI33")])["IRL"]
     assert dublin["codes"] == ["EI07", "EI33"]
+
+
+ISLAND = [[-80.0, 69.0], [-80.0, 69.5], [-79.5, 69.5], [-79.5, 69.0], [-80.0, 69.0]]
+# triángulo casi plano y al revés que dejó la simplificación en Nunavut
+SLIVER = [[-80.071, 69.384], [-80.208, 69.408], [-80.124, 69.393], [-80.071, 69.384]]
+
+
+def _clockwise(ring) -> bool:
+    return sum((b[0] - a[0]) * (b[1] + a[1]) for a, b in zip(ring, ring[1:])) > 0
+
+
+def test_clean_geometry_makes_every_ring_clockwise_and_drops_flat_ones():
+    island_ccw = list(reversed(ISLAND))
+    flat = [[1.0, 1.0], [2.0, 2.0], [3.0, 3.0], [1.0, 1.0]]
+    geo = clean_geometry({"type": "MultiPolygon", "coordinates": [[island_ccw], [SLIVER], [flat]]})
+    assert geo["type"] == "MultiPolygon" and len(geo["coordinates"]) == 2
+    assert all(_clockwise(rings[0]) for rings in geo["coordinates"])
+    assert clean_geometry({"type": "Polygon", "coordinates": [flat]}) is None
+
+
+def test_published_regions_have_no_counterclockwise_parts():
+    # un anillo al revés hace que el globo pinte la región sobre toda la Tierra
+    folder = Path(__file__).resolve().parents[2] / "frontend" / "public" / "data" / "regions"
+    for file in folder.glob("*.geojson"):
+        for f in json.loads(file.read_text(encoding="utf-8"))["features"]:
+            g = f["geometry"]
+            polygons = g["coordinates"] if g["type"] == "MultiPolygon" else [g["coordinates"]]
+            for rings in polygons:
+                assert _clockwise(rings[0]), f"{file.name} {f['properties']['id']}"
